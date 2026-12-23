@@ -314,6 +314,23 @@ fieldset legend{margin-top:0}
  @keyframes draw-tick{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
 }
 
+/* In iOS Home Screen apps, WebKit samples a fixed edge taller than 10px
+   for the status bar color. Keep the header in the normal scroll flow. */
+.status-bar-background{display:none}
+@media (display-mode:standalone){
+ @supports (-webkit-touch-callout:none){
+  .status-bar-background{
+   display:block;position:fixed;inset:0 0 auto;z-index:11;pointer-events:none;
+   min-height:11px;background-color:var(--bg);
+   /* Expose the color without painting over content when the inset is zero. */
+   -webkit-background-clip:text;background-clip:text;
+  }
+  .status-bar-background::before{
+   content:"";display:block;height:env(safe-area-inset-top,0px);background-color:inherit;
+  }
+ }
+}
+
 /* Mobile navigation and sheets */
 @media(max-width:900px){.nav{gap:18px}}
 @media(max-width:760px){
