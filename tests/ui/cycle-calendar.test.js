@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {JSDOM} from 'jsdom';
+import {setupDOM} from './dom.js';
 import {populatedState} from '../fixtures.js';
 import {parseDate,startCycle,checkIn,finishCycle,validate} from '../../src/model.js';
 import {LOCAL_DATA_KEY} from '../../src/local-data.js';
@@ -12,19 +12,7 @@ test('cycle details show four aligned weeks, earned history highlighting and the
   t.mock.timers.setTime(+parseDate(date));checkIn(s,c.id);
  }
  validate(s);
- const dom=new JSDOM('<div id="app"></div><dialog id="dialog"></dialog><div id="toast" role="status"></div>',{url:'https://example.test/'});
- const {window}=dom,document=window.document;
- for(const key of ['window','document','localStorage','FormData','navigator']){
-  const descriptor=Object.getOwnPropertyDescriptor(globalThis,key);
-  Object.defineProperty(globalThis,key,{configurable:true,value:window[key]});
-  t.after(()=>{if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key]});
- }
- t.after(()=>dom.window.close());
- window.HTMLDialogElement.prototype.showModal=function(){this.open=true};
- window.HTMLDialogElement.prototype.close=function(){this.open=false};window.scrollTo=()=>{};
- const interval=globalThis.setInterval,timeout=globalThis.setTimeout;
- t.mock.method(globalThis,'setInterval',(...args)=>{const timer=interval(...args);timer.unref();return timer});
- t.mock.method(globalThis,'setTimeout',(...args)=>{const timer=timeout(...args);timer.unref();return timer});
+ const {window,document}=setupDOM(t);
  localStorage.setItem(LOCAL_DATA_KEY,JSON.stringify(s));
  const before=localStorage.getItem(LOCAL_DATA_KEY);
  await import('../../src/app.js');
@@ -40,7 +28,7 @@ test('cycle details show four aligned weeks, earned history highlighting and the
  assert.equal(weeks[3].classList.contains('is-complete'),false);
  assert.equal(document.querySelectorAll('.cycle-calendar-day.hit').length,6);
  assert.equal(document.querySelectorAll('.cycle-calendar-day.is-future').length,4);
- assert.equal(document.querySelector('[aria-current="date"]').getAttribute('title'),'2026-11-25 · 已打卡');
+ assert.equal(document.querySelector('.cycle-calendar [aria-current="date"]').getAttribute('title'),'2026-11-25 · 已打卡');
  assert.equal(document.querySelector('.cycle-calendar-section .meta').textContent,'6 次记录');
  assert.match(document.querySelector('.record-logs').closest('details').textContent,/全部 7 次记录/);
  assert.equal(document.querySelectorAll('.record-logs>.row').length,7);
