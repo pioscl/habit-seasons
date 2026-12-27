@@ -1,5 +1,6 @@
 export const VERSION=4;
 import {HABIT_ICONS} from './habit-icons.js';
+import {ACTIVITY_ICONS} from './activity-icons.js';
 export {HABIT_ICONS};
 import {uid,today,parseDate,dateValid} from './core.js';
 export {uid,today,parseDate,dateValid};
@@ -8,7 +9,7 @@ export {balance,earnedPoints} from './wallet.js';
 import {validateGoals} from './goal-model.js';
 import {shiftDate,monthEnd,daysBetween,weekStart,scheduled,weeklyTarget,weekProgress,todayPlan,dayPlanSummary,canCheckIn,canBackfill,expected,requiredCheckins,cycleOutcome,checkInReward,undoCheckInCost,weeklyAwards,cyclePoints} from './habit-math.js';
 export {shiftDate,monthEnd,daysBetween,weekStart,scheduled,weeklyTarget,weekProgress,todayPlan,dayPlanSummary,canCheckIn,canBackfill,expected,requiredCheckins,cycleOutcome,checkInReward,undoCheckInCost,weeklyAwards,cyclePoints};
-export function initialState(){return{schemaVersion:VERSION,revision:0,templates:[],cycles:[],checkins:[],rewards:[],redemptions:[],goals:[],lastExportAt:null}}
+export function initialState(){return{schemaVersion:VERSION,revision:0,templates:[],cycles:[],checkins:[],rewards:[],redemptions:[],goals:[],activities:[],lastExportAt:null}}
 const ensure=(ok,msg)=>{if(!ok)throw new Error(msg)};
 const nameValid=s=>typeof s==='string'&&s.trim().length>0&&s.length<=60;
 const int=(v,min=0,max=1000000)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
@@ -29,12 +30,14 @@ export function upgrade(input){
   for(const c of s.cycles){ensure(c&&typeof c==='object','旧版周期无效。');c.weeklyBonusPoints=0;c.completionThreshold=null;}
   s.schemaVersion=VERSION;
  }
+ // Older v4 snapshots predate the optional list of unscheduled activities.
+ if(s?.schemaVersion===VERSION&&!Object.hasOwn(s,'activities'))s.activities=[];
  return validate(s);
 }
 export function validate(s){
  ensure(s&&s.schemaVersion===VERSION,'备份版本不支持，请选择一期导出的 JSON 文件。');
  ensure(int(s.revision),'数据版本无效。');
- for(const k of ['templates','cycles','checkins','rewards','redemptions']){ensure(Array.isArray(s[k])&&s[k].length<=100000,`备份中的 ${k} 无效。`);const ids=new Set();for(const v of s[k]){ensure(v&&typeof v.id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(v.id)&&!ids.has(v.id),'备份中存在无效或重复的记录。');ids.add(v.id)}}
+ for(const k of ['templates','cycles','checkins','rewards','redemptions','activities']){ensure(Array.isArray(s[k])&&s[k].length<=100000,`备份中的 ${k} 无效。`);const ids=new Set();for(const v of s[k]){ensure(v&&typeof v.id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(v.id)&&!ids.has(v.id),'备份中存在无效或重复的记录。');ids.add(v.id)}}
  for(const t of s.templates)ensure(snapshotValid(t)&&!Object.hasOwn(t,'frequency')&&typeof t.archived==='boolean','习惯模板设置无效。');
  const ts=new Set(s.templates.map(t=>t.id)),cs=new Map(),active=new Set();
  for(const c of s.cycles){
@@ -47,6 +50,7 @@ export function validate(s){
   cs.set(c.id,c);
  }
  const checkKeys=new Set(),now=today();
+ validateActivities(s.activities,now);
  for(const event of s.checkins){
   const cycle=cs.get(event.cycleId),key=`${event.cycleId}/${event.date}`;
   ensure(cycle&&dateValid(event.date)&&scheduled(cycle,event.date)&&event.date<=now&&(cycle.status==='active'||event.date<=cycle.endedAt)&&event.points===cycle.snapshot.points&&!checkKeys.has(key),'打卡记录日期、积分或关联无效。');
@@ -58,6 +62,68 @@ export function validate(s){
  validateGoals(s);
  ensure(Number.isSafeInteger(balance(s))&&balance(s)>=0,'备份中的积分余额不能为负数。');
  ensure(s.lastExportAt===null||(typeof s.lastExportAt==='string'&&Number.isFinite(Date.parse(s.lastExportAt))),'备份时间无效。');return s;
+}
+
+// Unscheduled activities keep only local calendar dates, newest first.
+// Backfilling an older date cannot displace a more recent occurrence.
+const activityIconValid=icon=>typeof icon==='string'&&Object.hasOwn(ACTIVITY_ICONS,icon);
+function validateActivities(items,now){
+ const names=new Set();
+ for(const item of items){
+  ensure(nameValid(item.name)&&item.name===item.name.trim()&&!names.has(item.name),'事项名称无效或重复。');
+  names.add(item.name);
+  ensure(activityIconValid(item.icon)&&Array.isArray(item.dates)&&item.dates.length<=100000,'事项图标或记录无效。');
+  for(const [i,date] of item.dates.entries()){
+   ensure(dateValid(date)&&date<=now&&(!i||date<item.dates[i-1]),'事项日期无效，请按日期从新到旧排列且不要重复。');
+  }
+ }
+}
+export function activityById(s,id){
+ const item=s.activities.find(item=>item.id===id);
+ ensure(item,'事项不存在。');
+ return item;
+}
+function activityFields(s,name,icon,id){
+ ensure(nameValid(name),'请填写不超过 60 字的事项名称。');
+ ensure(activityIconValid(icon),'请选择有效的事项图标。');
+ const trimmed=name.trim();
+ ensure(!s.activities.some(item=>item.id!==id&&item.name===trimmed),'已有同名事项，请在原事项中记录。');
+ return {name:trimmed,icon};
+}
+function checkActivityDate(date){
+ ensure(dateValid(date)&&date<=today(),'请选择今天或更早的日期。');
+}
+export function createActivity(s,name,date=today(),icon='home'){
+ const fields=activityFields(s,name,icon);
+ checkActivityDate(date);
+ const item={id:uid(),...fields,dates:[date]};
+ s.activities.push(item);
+ return item;
+}
+export function editActivity(s,id,name,icon){
+ Object.assign(activityById(s,id),activityFields(s,name,icon,id));
+}
+export function saveActivityDate(s,id,date=today(),previous=null){
+ const item=activityById(s,id);
+ checkActivityDate(date);
+ ensure(previous===null||item.dates.includes(previous),'原记录已不存在。');
+ if(date===previous)return;
+ ensure(!item.dates.includes(date),'这一天已经记过了。');
+ const dates=item.dates.filter(d=>d!==previous);
+ const pos=dates.findIndex(d=>d<date);
+ dates.splice(pos<0?dates.length:pos,0,date);
+ item.dates=dates;
+}
+export function removeActivityDate(s,id,date){
+ const {dates}=activityById(s,id);
+ const index=dates.indexOf(date);
+ ensure(index!==-1,'这条记录已不存在。');
+ dates.splice(index,1);
+}
+export function deleteActivity(s,id){
+ const index=s.activities.findIndex(item=>item.id===id);
+ ensure(index!==-1,'事项不存在。');
+ s.activities.splice(index,1);
 }
 export function startCycle(s,templateId,startDate,endDate,frequency={type:'daily'},rules={}){
  const t=s.templates.find(x=>x.id===templateId);ensure(t&&!t.archived,'模板不存在或已停用。');
