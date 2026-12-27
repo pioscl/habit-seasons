@@ -1,19 +1,20 @@
 import {LOCAL_DATA_KEY,HABIT_VIEW_KEY,clearStoredData} from './local-data.js';
 import {dateField,initDatePickers,syncDateFields,closeDatePicker,validateDateFields} from './date-picker.js';
 import {createGoalUI} from './goal-ui.js';
+import {createActivityUI} from './activity-ui.js';
 import {renderCycleCalendar,cycleCalendarNavigation,formatWeekProgress} from './cycle-calendar.js';
 import {cycleCheckInCounts} from './habit-math.js';
 import {deleteCycle,deleteTemplate,habitDeletionImpact} from './model.js';
 import {quickHabitCycles,sundayBackfillSummary} from './today-view.js';
 import {HABIT_ICON_GROUPS} from './habit-icons.js';
-import {renderIcon} from './icons.js';
+import {renderIcon,iconChoices,showIconGroup} from './icons.js';
 import {HABIT_ICONS,upgrade,canBackfill,backfillCheckIn,weekStart,weekProgress,todayPlan,dayPlanSummary,today,parseDate,shiftDate,monthEnd,daysBetween,expected,scheduled,balance,earnedPoints,initialState,validate,uid,startCycle,checkIn,undoCheckIn,finishCycle,redeem,rewardAvailable,rewardRedeemed,saveReward,archiveReward,deleteReward,dateValid,frequencyValid,requiredCheckins,cycleOutcome,checkInReward,undoCheckInCost,weeklyAwards,cyclePoints} from './model.js';
 export const icon=renderIcon;
 const KEY=LOCAL_DATA_KEY;
 const VIEW_KEY=HABIT_VIEW_KEY;
 function readHabitView(){try{return localStorage.getItem(VIEW_KEY)==='detail'?'detail':'quick'}catch{return 'quick'}}
 let habitView=readHabitView();
-let state,storageError='',lastRaw=null,page='home',historyTab='cycles',rewardTab='shop',showArchived=false;
+let state,storageError='',lastRaw=null,page='home',historyTab='last',rewardTab='shop',showArchived=false;
 let pendingHabitDeletion=null;
 let cycleCalendarView=null;
 const el=document.querySelector('#app'),dialog=document.querySelector('#dialog');
@@ -205,9 +206,12 @@ function rewards(){
  ${past?history:shop}${!past&&hidden?'<button class="text-btn" data-action="archived-rewards">查看已收起的奖励</button>':''}`;
 }
 function history(){
+ const last=historyTab==='last',all=historyTab==='cycles';
+ const header=head('记录','',last&&state.activities.length?addAction('activity-new','新建事项'):'')
+  +tabs([['history-last','上次',last],['history-cycles','已归档',all],['history-completed','达标习惯',historyTab==='completed']]);
+ if(last)return header+activityUI.renderList();
  const closed=state.cycles.filter(c=>c.status!=='active').sort((a,b)=>b.endedAt.localeCompare(a.endedAt));
  const complete=closed.filter(c=>c.status==='completed'),ids=[...new Set(complete.map(c=>c.templateId))];
- const all=historyTab==='cycles';
  const groups=new Map();
  for(const c of closed){const year=c.endedAt.slice(0,4);if(!groups.has(year))groups.set(year,[]);groups.get(year).push(c)}
  const periods=closed.length?[...groups].map(([year,cycles])=>`<section class="year-group"><h2>${year} 年</h2>${cycles.map(historyRow).join('')}</section>`).join(''):empty('暂无已归档的周期','习惯结束后，可以在这里查看每一期的记录。');
@@ -215,8 +219,8 @@ function history(){
   const cycles=complete.filter(c=>c.templateId===id),last=cycles[0];
   return `<button class="row-open history-link" data-action="template-history" data-id="${id}">${habitIcon(last.snapshot)}<span class="copy"><strong>${esc(last.snapshot.name)}</strong><small>完成 ${cycles.length} 期 · 打卡 ${cycles.reduce((a,c)=>a+count(c),0)} 次</small></span>${icon('chevron-right')}</button>`;
  }).join(''):empty('还没有达标并归档的习惯');
- return `${head('历程')}<div class="metrics"><div><span>完成周期</span><strong>${complete.length}</strong></div><div><span>达标习惯</span><strong>${ids.length}</strong></div><div><span>累计打卡</span><strong>${state.checkins.length}</strong></div></div>
- ${tabs([['history-cycles','已归档',all],['history-completed','达标习惯',!all]])}${all?periods:habits}`;
+ return `${header}<div class="metrics"><div><span>完成周期</span><strong>${complete.length}</strong></div><div><span>达标习惯</span><strong>${ids.length}</strong></div><div><span>累计打卡</span><strong>${state.checkins.length}</strong></div></div>
+ ${all?periods:habits}`;
 }
 function historyRow(c){
  const {recorded,rate}=cyclePlanProgress(c);
@@ -234,7 +238,7 @@ function settings(){
  <p class="hint">Habit Seasons · 数据格式 v4</p>`;
 }
 function render(){
- const nav=[['home','今日'],['templates','习惯'],['goals','目标'],['gift','奖励'],['history','历程']];
+ const nav=[['home','今日'],['templates','习惯'],['goals','目标'],['gift','奖励'],['history','记录']];
  const amount=balance(state);
  el.innerHTML=`<div class="topbar"><div class="bar-inner">
  <span class="wordmark"><img src="./icon.svg" alt="" width="28" height="28">Habit Seasons</span>
@@ -247,10 +251,8 @@ function choiceField(name,title,options,value,kind=''){
  return `<fieldset class="choice-field ${kind}"><legend>${title}</legend><div class="choice-options">${options.map(([v,label])=>`<label><input type="radio" name="${name}" value="${v}" ${String(value)===String(v)?'checked':''} required><span>${label}</span></label>`).join('')}</div></fieldset>`;
 }
 function iconPicker(selected,label='习惯图标'){
- const active=HABIT_ICON_GROUPS.findIndex(group=>group.icons.includes(selected));
  return `<fieldset class="icon-field"><legend>${esc(label)} <span id="selected-icon" aria-hidden="true">${icon(selected)}</span></legend>
- <div class="icon-categories" aria-label="图标分类">${HABIT_ICON_GROUPS.map((group,i)=>`<button type="button" data-action="icon-category" data-id="${i}" aria-pressed="${i===active}">${group.name}</button>`).join('')}</div>
- ${HABIT_ICON_GROUPS.map((group,i)=>`<div class="icon-picker" data-icon-group="${i}" ${i===active?'':'hidden'}>${group.icons.map(v=>`<label><input type="radio" name="icon" value="${v}" aria-label="${HABIT_ICONS[v]}" ${selected===v?'checked':''} required><span>${icon(v)}</span></label>`).join('')}</div>`).join('')}</fieldset>`;
+ ${iconChoices(selected,HABIT_ICON_GROUPS,HABIT_ICONS)}</fieldset>`;
 }
 function templateForm(id){
  const t=state.templates.find(t=>t.id===id)||{name:'',icon:'home',difficulty:'medium',points:10};
@@ -411,7 +413,7 @@ function deleteConfirmedHabit(id){
  close();toast(`${pending.kind==='template'?'模板及其全部记录':'本期记录'}已删除，扣回 ${impact.points} 分`);
 }
 function clearDataConfirmation(){
- modal('清除本地数据？',`<p>将删除当前浏览器中的全部习惯模板、周期、目标、打卡、积分和奖励记录，并重置显示偏好。</p><p>清除后无法撤销。已导出的备份文件仍可用于恢复。</p><button class="text-btn" data-action="export">先导出备份 ${icon('arrow')}</button><div class="modal-actions"><button class="btn secondary" data-action="close">取消</button><button class="btn danger" data-action="confirm-clear-data">确认清除</button></div>`);
+ modal('清除本地数据？',`<p>将删除当前浏览器中的全部习惯模板、周期、目标、打卡、积分、奖励及「上次」中的事项和记录，并重置显示偏好。</p><p>清除后无法撤销。已导出的备份文件仍可用于恢复。</p><button class="text-btn" data-action="export">先导出备份 ${icon('arrow')}</button><div class="modal-actions"><button class="btn secondary" data-action="close">取消</button><button class="btn danger" data-action="confirm-clear-data">确认清除</button></div>`);
 }
 function clearLocalData(){
  try{clearStoredData(localStorage,lastRaw)}catch(error){
@@ -419,12 +421,13 @@ function clearLocalData(){
   throw new Error('清除失败，浏览器暂不允许删除本地数据，请重试。');
  }
  state=initialState();lastRaw=null;storageError='';pendingImport=null;
- selectedDay=null;habitView='quick';historyTab='cycles';rewardTab='shop';showArchived=false;goalUI.resetView();page='home';
+ selectedDay=null;habitView='quick';historyTab='last';rewardTab='shop';showArchived=false;goalUI.resetView();page='home';
  close();render();window.scrollTo(0,0);toast('本地数据已清除');
 }
 function download(content,filename){const url=URL.createObjectURL(new Blob([content],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 let pendingImport=null;
 const goalUI=createGoalUI({getState:()=>state,commit,modal,close,toast,esc,icon,iconPicker,head,render,navigate:()=>{page='goals'},confirm});
+const activityUI=createActivityUI({getState:()=>state,commit,modal,close,toast,esc,icon,empty,addAction});
 const actions={
  'select-day':day=>{
   if(!dateValid(day)||weekStart(day)!==weekStart(today()))return;
@@ -440,10 +443,11 @@ const actions={
  'record-check':id=>{const points=commit(s=>checkIn(s,id));detail(id,cycleCalendarView?.cycleId===id?cycleCalendarView.endWeek:null);toast(`今日已完成，+${points} 分`)},
  'record-undo':id=>actions.undo(id),
  'habit-view':view=>{if(!['detail','quick'].includes(view))return;habitView=view;try{localStorage.setItem(VIEW_KEY,view)}catch{}render();document.querySelector('.habit-view-switch [aria-pressed="true"]')?.focus({preventScroll:true})},
- 'icon-category':id=>{dialog.querySelectorAll('[data-icon-group]').forEach(group=>group.hidden=group.dataset.iconGroup!==id);dialog.querySelectorAll('[data-action="icon-category"]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.id===id)))},
+ 'icon-category':id=>showIconGroup(dialog,id),
  close, 'edit-template':templateForm,start:startForm,detail,'edit-reward':rewardForm,
  'templates-active':()=>{showArchived=false;render()},'templates-archived':()=>{showArchived=true;render()},
  'reward-shop':()=>{rewardTab='shop';render()},'reward-history':()=>{rewardTab='history';render()},
+ 'history-last':()=>{historyTab='last';render()},
  'history-cycles':()=>{historyTab='cycles';render()},'history-completed':()=>{historyTab='completed';render()},
  check:id=>{
   const c=state.cycles.find(c=>c.id===id),points=commit(s=>checkIn(s,id));
@@ -476,15 +480,15 @@ const actions={
  'start-again':id=>{const t=state.templates.find(t=>t.id===id);if(t.archived)throw new Error('请先在习惯模板中恢复这个模板。');const c=state.cycles.find(c=>c.templateId===id&&c.status==='active');if(c){detail(c.id);return}startForm(id)},
  'finish-ended':id=>{const c=state.cycles.find(c=>c.id===id),empty=count(c)===0;confirm('提前结束这一期？',empty?'这一期还没有打卡，结束后将直接删除，不留下历史记录。习惯模板会保留，可以随时重新开始。':'已经执行过的每一次都会保留，获得的积分不变。这一期会记为「提前结束」，不计入完成的周期。','confirm-ended',id,empty?'结束并删除':'结束并归档')},
  'finish-completed':id=>{const c=state.cycles.find(c=>c.id===id);if(today()<c.endDate)throw new Error('尚未到达结束日期。');const result=cycleOutcome(state,c),progress=cyclePlanProgress(c);confirm('结束并归档这一期？',`本期计划完成 ${progress.counted} / ${progress.planned} 次，完成率 ${progress.rate}%。${progress.extra?`另有 ${progress.extra} 次额外打卡。`:''}${thresholdText(c)} 归档结果：${result==='completed'?'已完成':'未达标'}。已得积分保留。归档后不能继续打卡或补卡。`,'confirm-completed',id,'确认归档')},
- 'confirm-ended':id=>{const result=commit(s=>finishCycle(s,id,'ended'));close();toast(result==='deleted'?'未执行的这一期已删除，模板仍保留':'已归档到历程')},
- 'confirm-completed':id=>{const result=commit(s=>finishCycle(s,id,'completed'));close();toast(result==='completed'?'这一期已完成，已收入历程':'这一期未达标，记录和积分已保留')},
+ 'confirm-ended':id=>{const result=commit(s=>finishCycle(s,id,'ended'));close();toast(result==='deleted'?'未执行的这一期已删除，模板仍保留':'已归档到「记录」')},
+ 'confirm-completed':id=>{const result=commit(s=>finishCycle(s,id,'completed'));close();toast(result==='completed'?'这一期已完成，已收入「记录」':'这一期未达标，记录和积分已保留')},
  redeem:id=>{const r=state.rewards.find(r=>r.id===id);if(!rewardAvailable(state,r))throw new Error('这个奖励已兑换或已收起，请新建奖励或恢复未兑换的奖励。');confirm('兑换这个奖励？',`${esc(r.name)} · ${r.cost} 分。兑换后余额为 ${balance(state)-r.cost} 分。兑换后移入记录，这个奖励不能重复兑换。`,'confirm-redeem',id,'确认兑换')},
  'confirm-redeem':id=>{commit(s=>redeem(s,id));close();toast('兑换成功，已移入兑换记录')},
  export:()=>{if(storageError){download(lastRaw||localStorage.getItem(KEY)||'{}',`一期-原始数据-${today()}.json`);return}const copy=structuredClone(state);copy.lastExportAt=new Date().toISOString();download(JSON.stringify(copy,null,2),`一期-备份-${today()}.json`);commit(s=>{s.lastExportAt=copy.lastExportAt});toast('已导出，请妥善保存备份文件')},
  import:()=>document.querySelector('#import-file').click(),
  'confirm-import':()=>{if(!pendingImport)throw new Error('请重新选择备份文件。');validate(pendingImport);commit(s=>{for(const k of Object.keys(s))delete s[k];Object.assign(s,structuredClone(pendingImport))},{replace:true});pendingImport=null;close();toast('备份已恢复')}
 };
-Object.assign(actions,goalUI.actions);
+Object.assign(actions,goalUI.actions,activityUI.actions);
 
 function templateFields(data,points){
  const name=data.get('name').trim();
@@ -515,6 +519,7 @@ document.addEventListener('click',e=>{
  if(destination){
   document.querySelector('#toast').classList.remove('show');
   selectedDay=null;
+  if(destination==='history')historyTab='last';
   page=destination;
   render();
   window.scrollTo(0,0);
@@ -533,11 +538,12 @@ document.addEventListener('invalid',event=>{
 },true);
 document.addEventListener('submit',e=>{
  const form=e.target;
- if(!form.matches('[data-goal-form],#template-form,#start-form,#reward-form'))return;
+ if(!form.matches('[data-goal-form],[data-activity-form],#template-form,#start-form,#reward-form'))return;
  e.preventDefault();
  if(!validateDateFields(form))return;
  try{
   if(form.matches('[data-goal-form]'))return goalUI.submit(form);
+  if(form.matches('[data-activity-form]'))return activityUI.submit(form);
   const data=new FormData(form),id=form.dataset.id;
   if(form.id==='template-form'){
    const fields=templateFields(data,Number(data.get('points')));
@@ -586,7 +592,7 @@ document.addEventListener('change',async e=>{
  if(field.id==='end-date')dialog.querySelector('input[name="duration"][value="custom"]').checked=true;
  if(field.closest('#start-form'))updateStartPreview();
  if(field.name==='icon')dialog.querySelector('#selected-icon').innerHTML=icon(field.value);
- if(e.target.id==='import-file'){const file=e.target.files[0];if(!file)return;try{if(file.size>10*1024*1024)throw new Error('文件超过 10 MB，请检查是否为正确的备份。');pendingImport=upgrade(JSON.parse(await file.text()));confirm('恢复这份备份？',`备份含 ${pendingImport.templates.length} 个模板、${pendingImport.cycles.length} 个习惯周期、${pendingImport.goals.length} 个目标、${pendingImport.checkins.length} 次打卡和 ${pendingImport.redemptions.length} 次兑换，可用积分 ${balance(pendingImport)}。当前数据将被替换；请确认已保存当前备份。`,'confirm-import','','替换并恢复')}catch(err){pendingImport=null;toast(err instanceof SyntaxError?'无法读取 JSON，请选择正确的备份文件。':err.message)}e.target.value=''}});
+ if(e.target.id==='import-file'){const file=e.target.files[0];if(!file)return;try{if(file.size>10*1024*1024)throw new Error('文件超过 10 MB，请检查是否为正确的备份。');pendingImport=upgrade(JSON.parse(await file.text()));confirm('恢复这份备份？',`备份含 ${pendingImport.templates.length} 个模板、${pendingImport.cycles.length} 个习惯周期、${pendingImport.goals.length} 个目标、${pendingImport.checkins.length} 次打卡、${pendingImport.redemptions.length} 次兑换，以及「上次」中的 ${pendingImport.activities.length} 个事项（共 ${pendingImport.activities.reduce((n,item)=>n+item.dates.length,0)} 次记录），可用积分 ${balance(pendingImport)}。当前数据将被替换；请确认已保存当前备份。`,'confirm-import','','替换并恢复')}catch(err){pendingImport=null;toast(err instanceof SyntaxError?'无法读取 JSON，请选择正确的备份文件。':err.message)}e.target.value=''}});
 document.addEventListener('input',e=>{if(e.target.closest('#start-form'))updateStartPreview()});
 window.addEventListener('storage',e=>{
  if(e.key!==KEY)return;

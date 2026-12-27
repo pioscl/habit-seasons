@@ -32,3 +32,16 @@ export function renderIcon(name){
  const paths=art?art[1]:(UI_ICON_PATHS[name]||UI_ICON_PATHS.today);
  return `<svg ${attrs} viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
 }
+
+export function iconChoices(selected,groups,labels,{captions=false}={}){
+ const active=groups.findIndex(group=>group.icons.includes(selected));
+ const option=key=>`<label><input type="radio" name="icon" value="${key}" aria-label="${labels[key]}" ${selected===key?'checked':''} required>
+  <span>${renderIcon(key)}${captions?labels[key]:''}</span></label>`;
+ return `<div class="icon-categories" role="group" aria-label="图标分类">${groups.map(({name},i)=>
+  `<button type="button" data-action="icon-category" data-id="${i}" aria-pressed="${i===active}">${name}</button>`).join('')}</div>
+  ${groups.map(({icons},i)=>`<div class="icon-picker" data-icon-group="${i}" ${i===active?'':'hidden'}>${icons.map(option).join('')}</div>`).join('')}`;
+}
+export function showIconGroup(root,id){
+ for(const group of root.querySelectorAll('[data-icon-group]'))group.hidden=group.dataset.iconGroup!==id;
+ for(const button of root.querySelectorAll('[data-action="icon-category"]'))button.setAttribute('aria-pressed',String(button.dataset.id===id));
+}
