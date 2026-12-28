@@ -246,6 +246,13 @@ fieldset legend{margin-top:0}
 .icon-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .icon-picker span{background:none;align-content:center;gap:3px;min-height:60px;border-radius:10px;font-weight:400}
 .icon-picker svg{width:26px;height:26px}
+#reward-form .icon-categories button{flex:1}
+.icon-picker:has(>label:nth-child(13)){grid-template-columns:repeat(5,minmax(0,1fr))}
+.reward-terms{grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:end;margin-top:18px}
+.reward-terms :is(label,fieldset){margin-top:0}
+.reward-terms input[type=number]{padding-inline:8px}
+.reward-terms .choice-options span{min-height:46px}
+.reward-terms .form-note{margin:0;align-self:center}
 #selected-icon svg,.goal-icon-edit svg{width:24px;height:24px}
 .extra{border-top:1px solid var(--line)}
 .extra:last-of-type{border-bottom:1px solid var(--line)}
@@ -418,10 +425,12 @@ fieldset legend{margin-top:0}
  #toast,.update-app{bottom:calc(79px + env(safe-area-inset-bottom))}
 }
 @media(max-height:810px){
- :is(#template-form,#goal-create-form)>:is(fieldset,label:not(:first-child)){margin-block:10px 4px}
- :is(#template-form,#goal-create-form) .icon-picker{row-gap:2px}
- :is(#template-form,#goal-create-form) .icon-picker span{min-height:54px;gap:2px}
- #template-form .modal-actions{margin-top:12px}
+ dialog:has(#reward-form){max-height:96dvh}
+ .modal-body:has(#reward-form){padding-bottom:max(14px,env(safe-area-inset-bottom))}
+ :is(#template-form,#goal-create-form,#reward-form)>:is(fieldset,label:not(:first-child)){margin-block:10px 4px}
+ :is(#template-form,#goal-create-form,#reward-form) .icon-picker{row-gap:2px}
+ :is(#template-form,#goal-create-form,#reward-form) .icon-picker span{min-height:54px;gap:2px}
+ :is(#template-form,#reward-form) .modal-actions,.reward-terms{margin-top:12px}
 }
 @media(max-height:640px){
  dialog:has([data-activity-form="item"],#reward-form){max-height:96dvh}
@@ -429,8 +438,12 @@ fieldset legend{margin-top:0}
  .modal-body:has([data-activity-form="item"],#reward-form){padding-bottom:max(10px,env(safe-area-inset-bottom))}
  :is([data-activity-form="item"],#reward-form)>label,#reward-form>.icon-field{margin-block:8px 4px}
  :is([data-activity-form="item"],#reward-form)>label:first-child{margin-top:0}
- #reward-form .choice-field{margin-top:8px}
- #reward-form .choice-field legend{margin-bottom:4px}
+ .reward-terms{margin-top:8px}
+ .reward-terms :is(label[for],legend){margin-bottom:4px}
+ #reward-form .icon-field{margin-bottom:0}
+ #reward-form .icon-categories{margin-bottom:4px}
+ #reward-form .icon-picker span{min-height:47px;gap:1px;font-size:12px}
+ #reward-form .icon-picker svg{width:24px;height:24px}
  :is([data-activity-form="item"],#reward-form) .modal-actions{margin-top:10px}
  .activity-art{margin-top:5px}
  .activity-art summary{min-height:44px}

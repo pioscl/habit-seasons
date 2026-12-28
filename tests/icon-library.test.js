@@ -7,10 +7,10 @@ import {createGoal} from '../src/goal-model.js';
 import {initialState,startCycle,today,uid,upgrade,saveReward} from '../src/model.js';
 
 test('pickers have distinct, labelled art and preserve every original habit key',()=>{
- for(const [groups,labels,count,perGroup] of [[HABIT_ICON_GROUPS,HABIT_ICONS,72,12],[REWARD_ICON_GROUPS,REWARD_ICONS,40,8]]){
+ for(const [groups,labels,count] of [[HABIT_ICON_GROUPS,HABIT_ICONS,73],[REWARD_ICON_GROUPS,REWARD_ICONS,60]]){
   const keys=groups.flatMap(group=>group.icons);
   assert.equal(keys.length,count);
-  assert.ok(groups.every(group=>group.icons.length===perGroup));
+  assert.ok(groups.every(group=>group.icons.length>0));
   assert.deepEqual(keys,Object.keys(labels));
   assert.equal(new Set(keys.map(renderIcon)).size,count);
   for(const key of keys){
@@ -22,7 +22,7 @@ test('pickers have distinct, labelled art and preserve every original habit key'
  }
  const legacy='leaf water moon sun heart calm pill tooth run dumbbell bike walk swim stretch ball mountain book pencil code language music palette camera brain home coffee meal fruit clean plant pet wallet target timer phone journal smile people globe briefcase';
  for(const key of legacy.split(' '))assert.ok(Object.hasOwn(HABIT_ICONS,key),key);
- assert.equal(REWARD_ICON_GROUPS[0].name,'购物');
+ assert.deepEqual(REWARD_ICON_GROUPS.map(g=>[g.name,g.icons.length]),[['购物',20],['美食',20],['娱乐',20]]);
  assert.ok(REWARD_ICON_GROUPS[0].icons.includes('giftCard'));
  assert.equal(REWARD_ICONS.giftCard,'购物卡');
 });
@@ -44,7 +44,10 @@ test('all selectable icons survive template, cycle, goal and reward backups',()=
 test('cards take precedence over products and legacy rendering does not modify data',()=>{
  for(const [name,icon] of Object.entries({
   '100 元购物卡':'giftCard','游戏礼品卡':'giftCard','京东 E 卡':'giftCard','咖啡储值卡':'giftCard',
-  '咖啡代金券':'coupon','咖啡':'coffee','看一场电影':'film','音乐会门票':'ticket','周末泡温泉':'bath','新奖励':'present'
+  '咖啡代金券':'coupon','咖啡':'coffee','看一场电影':'film','音乐会门票':'ticket','周末泡温泉':'present','新奖励':'present',
+  '周末去吃烤鱼':'grilledFish','烧烤代金券':'coupon','抽一个盲盒':'blindBox','买张黑胶唱片':'vinyl',
+  '买美术馆门票':'museum','玩一局桌游':'dice','去游乐园抓娃娃':'claw','音乐剧门票':'ticket',
+  '续费音乐会员':'music','城市周边游':'plane','买演唱会周边':'merch'
  })){
   const legacy={name};
   assert.equal(suggestRewardIcon(name),icon,name);
@@ -52,4 +55,28 @@ test('cards take precedence over products and legacy rendering does not modify d
   assert.deepEqual(legacy,{name});
  }
  assert.equal(rewardIconKey({name:'购物卡',icon:'bag'}),'bag');
+});
+
+test('rides, outdoor gear and web fiction have their own suggestions',()=>{
+ for(const [text,key] of Object.entries({
+  '下班打车回家':'taxi','叫辆车':'taxi','打个车':'taxi','约一辆网约车':'taxi','打车优惠券':'coupon',
+  '一件冲锋衣':'outdoorGear','买个登山包':'outdoorGear','新徒步鞋':'outdoorGear','登山杖':'outdoorGear',
+  '露营装备':'outdoorGear','户外用品':'outdoorGear','买睡袋':'outdoorGear','户外装备购物卡':'giftCard',
+  '买双新鞋':'sneaker','日常背包':'handbag','户外徒步':'present','野餐':'present','去公园':'present',
+  '看一小时网文':'webNovel','买书币':'webNovel','手机追更':'webNovel','解锁付费章节':'webNovel',
+  '看网络小说':'webNovel','买一本小说':'book','买书':'book','网文充值卡':'giftCard'
+ }))assert.equal(suggestRewardIcon(text),key,text);
+ assert.notEqual(renderIcon('car'),renderIcon('taxi'));
+ assert.ok(REWARD_ICON_GROUPS.find(g=>g.name==='购物').icons.includes('outdoorGear'));
+ assert.notEqual(renderIcon('mountain'),renderIcon('outdoorGear'));
+ assert.notEqual(renderIcon('book'),renderIcon('webNovel'));
+});
+
+test('reward labels suggest their own art, while outdoor activities remain available for earning points',()=>{
+ for(const [key,name] of Object.entries(REWARD_ICONS))assert.equal(suggestRewardIcon(name),key,name);
+ for(const name of ['徒步','露营','骑行','自驾','游泳','探索'])assert.ok(Object.values(HABIT_ICONS).includes(name),name);
+ for(const name of ['徒步','露营','骑行','自驾','游泳','探索','理发','美甲','泡澡','追剧','爬山','剪头发','看剧','SPA','度假','酒店','放空','住一晚民宿','发呆','户外活动','郊游','踏青']){
+  assert.ok(!Object.values(REWARD_ICONS).includes(name),name);
+  assert.equal(suggestRewardIcon(name),'present',name);
+ }
 });

@@ -174,3 +174,23 @@ test('unrecognised reward and redemption icons are rejected without spending poi
  }
  assert.equal(balance(s),1000);
 });
+
+test('retired icons remain readable in old backups and can be kept or replaced, never newly assigned',()=>{
+ const s=funded();
+ const retired=['mountain','tent','bike','car','swim','globe','scissors','nail','bath','sofa','beach','hotel','calm'];
+ for(const icon of retired){
+  const fields={name:'旧奖励',icon,cost:10};
+  unchanged(s,()=>saveReward(s,fields));
+  const id='old-'+icon;
+  s.rewards.push({...fields,id,archived:false,oneTime:false});
+  const record=redeem(s,id);
+  assert.equal(record.icon,icon);
+  assert.equal(saveReward(s,{...fields,cost:20},id).icon,icon);
+  assert.deepEqual(upgrade(JSON.parse(JSON.stringify(s))),s);
+  assert.equal(saveReward(s,{...fields,icon:'sushi'},id).icon,'sushi');
+  unchanged(s,()=>saveReward(s,fields,id));
+  assert.equal(record.icon,icon);
+ }
+ assert.equal(balance(s),1000-10*retired.length);
+ assert.deepEqual(upgrade(JSON.parse(JSON.stringify(s))),s);
+});

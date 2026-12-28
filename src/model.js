@@ -1,7 +1,7 @@
 export const VERSION=4;
 import {HABIT_ICONS} from './habit-icons.js';
 import {ACTIVITY_ICONS} from './activity-icons.js';
-import {REWARD_ICONS,rewardIconKey} from './reward-icons.js';
+import {REWARD_ICONS,STORED_REWARD_ICONS,rewardIconKey} from './reward-icons.js';
 export {HABIT_ICONS};
 import {uid,today,parseDate,dateValid} from './core.js';
 export {uid,today,parseDate,dateValid};
@@ -16,7 +16,7 @@ const nameValid=s=>typeof s==='string'&&s.trim().length>0&&s.length<=60;
 const int=(v,min=0,max=1000000)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 const daysValid=days=>Array.isArray(days)&&days.length>0&&days.length<=7&&new Set(days).size===days.length&&days.every(d=>int(d,0,6));
 function snapshotValid(t){return t&&nameValid(t.name)&&typeof t.icon==='string'&&Object.hasOwn(HABIT_ICONS,t.icon)&&['easy','medium','hard'].includes(t.difficulty)&&int(t.points,1,1000)&&!Object.hasOwn(t,'days')}
-const rewardIconValid=r=>!Object.hasOwn(r,'icon')||(typeof r.icon==='string'&&Object.hasOwn(REWARD_ICONS,r.icon));
+const rewardIconValid=(r,icons=STORED_REWARD_ICONS)=>!Object.hasOwn(r,'icon')||(typeof r.icon==='string'&&Object.hasOwn(icons,r.icon));
 const rewardModeValid=r=>!Object.hasOwn(r,'oneTime')||typeof r.oneTime==='boolean';
 export function frequencyValid(f){return !!f&&(f.type==='daily'||(f.type==='weekdays'&&daysValid(f.days))||(f.type==='weekly'&&int(f.times,1,7)))}
 export function upgrade(input){
@@ -215,10 +215,11 @@ export function rewardExhausted(s,reward){return isOneTimeReward(reward)&&reward
 export function rewardAvailable(s,reward){return !!reward&&!reward.archived&&!rewardExhausted(s,reward)}
 export function saveReward(s,fields,id=null){
  ensure(fields&&nameValid(fields.name)&&int(fields.cost,1),'请填写不超过 60 字的奖励名称和 1–1,000,000 的整数积分。');
- ensure(rewardIconValid(fields),'请选择有效的奖励图标。');
+ const reward=id?s.rewards.find(r=>r.id===id):null;
+ ensure(!id||reward,'奖励不存在。');
+ ensure(rewardIconValid(fields,REWARD_ICONS)||(reward?.icon&&fields.icon===reward.icon),'请选择有效的奖励图标。');
  ensure(rewardModeValid(fields),'请选择有效的兑换方式。');
- if(id){
-  const reward=s.rewards.find(r=>r.id===id);ensure(reward,'奖励不存在。');
+ if(reward){
   if(rewardRedeemed(s,id)){
    ensure(!isOneTimeReward(reward),'已兑换的一次性奖励不能修改。');
    ensure(!fields.oneTime,'首次兑换后不能更改兑换方式。');
@@ -228,8 +229,8 @@ export function saveReward(s,fields,id=null){
   reward.name=fields.name.trim();reward.cost=fields.cost;return reward;
  }
  ensure(s.rewards.length<100000,'奖励数量已达上限。');
- const reward={id:uid(),name:fields.name.trim(),icon:rewardIconKey(fields),cost:fields.cost,oneTime:fields.oneTime??false,archived:false};
- s.rewards.push(reward);return reward;
+ const created={id:uid(),name:fields.name.trim(),icon:rewardIconKey(fields),cost:fields.cost,oneTime:fields.oneTime??false,archived:false};
+ s.rewards.push(created);return created;
 }
 export function deleteReward(s,id){
  const index=s.rewards.findIndex(r=>r.id===id);ensure(index>=0,'奖励不存在。');
