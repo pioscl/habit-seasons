@@ -177,7 +177,7 @@ test('unrecognised reward and redemption icons are rejected without spending poi
 
 test('retired icons remain readable in old backups and can be kept or replaced, never newly assigned',()=>{
  const s=funded();
- const retired=['mountain','tent','bike','car','swim','globe','scissors','nail','bath','sofa','beach','hotel','calm'];
+ const retired=['mountain','tent','bike','car','swim','globe','scissors','nail','bath','sofa','beach','hotel','calm','claw','puzzle'];
  for(const icon of retired){
   const fields={name:'旧奖励',icon,cost:10};
   unchanged(s,()=>saveReward(s,fields));

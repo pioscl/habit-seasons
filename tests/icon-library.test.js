@@ -46,7 +46,7 @@ test('cards take precedence over products and legacy rendering does not modify d
   '100 元购物卡':'giftCard','游戏礼品卡':'giftCard','京东 E 卡':'giftCard','咖啡储值卡':'giftCard',
   '咖啡代金券':'coupon','咖啡':'coffee','看一场电影':'film','音乐会门票':'ticket','周末泡温泉':'present','新奖励':'present',
   '周末去吃烤鱼':'grilledFish','烧烤代金券':'coupon','抽一个盲盒':'blindBox','买张黑胶唱片':'vinyl',
-  '买美术馆门票':'museum','玩一局桌游':'dice','去游乐园抓娃娃':'claw','音乐剧门票':'ticket',
+  '买美术馆门票':'museum','玩一局桌游':'dice','去游乐园抓娃娃':'ferrisWheel','音乐剧门票':'ticket',
   '续费音乐会员':'music','城市周边游':'plane','买演唱会周边':'merch'
  })){
   const legacy={name};
@@ -55,6 +55,18 @@ test('cards take precedence over products and legacy rendering does not modify d
   assert.deepEqual(legacy,{name});
  }
  assert.equal(rewardIconKey({name:'购物卡',icon:'bag'}),'bag');
+});
+
+test('podcasts and live streams replace claw games and puzzles in rewards only',()=>{
+ const entertainment=REWARD_ICON_GROUPS.find(g=>g.name==='娱乐').icons;
+ for(const key of ['liveStream','podcast'])assert.ok(entertainment.includes(key));
+ for(const key of ['claw','puzzle'])assert.ok(!Object.hasOwn(REWARD_ICONS,key));
+ assert.equal(HABIT_ICONS.puzzle,'拼图');
+ for(const [name,expected] of Object.entries({
+  '听一期播客':'podcast','小宇宙会员':'podcast','Apple Podcasts':'podcast','看游戏直播':'liveStream',
+  '演唱会直播':'liveStream','Live Stream':'liveStream','直播间购物卡':'giftCard','播客优惠券':'coupon',
+  '拼图':'present','抓娃娃':'present','夹娃娃':'present','娃娃机':'present','买个娃娃':'teddy'
+ }))assert.equal(suggestRewardIcon(name),expected,name);
 });
 
 test('rides, outdoor gear and web fiction have their own suggestions',()=>{

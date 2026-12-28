@@ -35,14 +35,25 @@ test('reward redemption modes',async t=>{
   assert.equal(get('#dialog').open,false);
  };
  const edit=()=>get('main .habit-row [data-action="edit-reward"]').click();
+ const price=(cost,label)=>{
+  const value=get('.habit-row .reward-price');
+  assert.equal(value.firstElementChild.textContent,cost+' 分');
+  const once=label==='仅限一次';
+  const mark=get('.reward-price '+(once?'.reward-once':'.reward-repeat-label'));
+  assert.equal(mark.textContent,once?'仅一次':label);
+  assert.equal(value.querySelectorAll('.reward-once').length,once?1:0);
+  assert.equal(value.querySelector('svg'),null);
+ };
 
  await t.test('default stays available, each confirmation spends exactly once, and history keeps the price',()=>{
   reset(funded());act('edit-reward');
   assert.equal(mode(),'repeat');
+  const art=get('[name="redemptionMode"]:checked+span svg').outerHTML;
   save('购物卡',40);
   assert.equal(state().rewards[0].oneTime,false);
-  assert.match(get('.habit-row').textContent,/可重复/);
-  act('redeem');assert.match(get('#dialog').textContent,/可重复兑换/);act('close');
+  price(40,'可重复兑换');
+  act('redeem');assert.match(get('#dialog').textContent,/可重复兑换/);
+  assert.equal(get('.reward-note svg').outerHTML,art);act('close');
   assert.equal(balance(state()),100);
   act('redeem');
   const confirm=get('[data-action="confirm-redeem"]');
@@ -81,10 +92,15 @@ test('reward redemption modes',async t=>{
  });
 
  await t.test('one-time selection persists on edit, disappears after use, and never changes the next default',()=>{
-  reset(funded());act('edit-reward');select('once');save('耳机',50);
+  reset(funded());act('edit-reward');select('once');
+  const art=get('[name="redemptionMode"]:checked+span svg').outerHTML;
+  assert.notEqual(art,get('[value="repeat"]+span svg').outerHTML);
+  save('耳机',50);
   assert.equal(state().rewards[0].oneTime,true);
+  price(50,'仅限一次');
   edit();assert.equal(mode(),'once');act('close');
-  act('redeem');assert.match(get('#dialog').textContent,/一次性奖励/);act('confirm-redeem');
+  act('redeem');assert.match(get('#dialog').textContent,/一次性奖励/);
+  assert.equal(get('.reward-note svg').outerHTML,art);act('confirm-redeem');
   assert.equal(document.querySelector('main .habit-row'),null);
   act('reward-history');assert.match(get('.habit-row').textContent,/耳机/);
   act('edit-reward');assert.equal(mode(),'repeat');act('close');
@@ -95,7 +111,8 @@ test('reward redemption modes',async t=>{
   s.rewards.push({id:'pending',name:'电影',cost:20,archived:false},{id:'past',name:'晚饭',cost:10,archived:false});
   redeem(s,'past');reset(s);
   assert.equal(document.querySelectorAll('main .habit-row').length,1);
-  assert.match(get('.habit-row').textContent,/电影.*一次性/s);
+  assert.equal(get('.habit-row strong').textContent,'电影');
+  price(20,'仅限一次');
   edit();assert.equal(mode(),'once');select('repeat');save('电影',20);
   act('redeem');act('confirm-redeem');
   reset(state());act('redeem');act('confirm-redeem');
@@ -111,7 +128,7 @@ test('reward redemption modes',async t=>{
   act('confirm-redeem');
   assert.equal(get('#dialog').open,false);
   assert.equal(state().redemptions.length,0);
-  assert.match(get('.habit-row').textContent,/80 积分/);
+  price(80,'可重复兑换');
   act('redeem');act('confirm-redeem');
   assert.equal(balance(state()),20);
  });

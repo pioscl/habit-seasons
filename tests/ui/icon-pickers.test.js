@@ -90,6 +90,9 @@ test('habit, goal and reward icon pickers',async t=>{
   act('edit-reward');
   assert.equal(document.querySelectorAll('#reward-form .icon-picker label').length,60);
   assert.equal(document.querySelector('[name="icon"][value="mountain"]'),null);
+  assert.equal(document.querySelector('[name="icon"][value="claw"],[name="icon"][value="puzzle"]'),null);
+  type('听一期播客');selected('podcast','播客','娱乐');
+  type('看演唱会直播');selected('liveStream','直播','娱乐');
   type('徒步');selected('present','礼盒','购物');
   type('下班打车回家');selected('taxi','打车','娱乐');
   type('买一个登山包');selected('outdoorGear','户外装备','购物');
