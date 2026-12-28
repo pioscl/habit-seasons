@@ -9,7 +9,7 @@ import {quickHabitCycles,sundayBackfillSummary} from './today-view.js';
 import {HABIT_ICON_GROUPS} from './habit-icons.js';
 import {REWARD_ICONS,REWARD_ICON_GROUPS,suggestRewardIcon,rewardIconKey} from './reward-icons.js';
 import {renderIcon,iconChoices,showIconGroup,bindIconSuggestions} from './icons.js';
-import {HABIT_ICONS,upgrade,canBackfill,backfillCheckIn,weekStart,weekProgress,todayPlan,dayPlanSummary,today,parseDate,shiftDate,monthEnd,daysBetween,expected,scheduled,balance,earnedPoints,initialState,validate,uid,startCycle,checkIn,undoCheckIn,finishCycle,redeem,rewardAvailable,rewardRedeemed,saveReward,archiveReward,deleteReward,dateValid,frequencyValid,requiredCheckins,cycleOutcome,checkInReward,undoCheckInCost,weeklyAwards,cyclePoints} from './model.js';
+import {HABIT_ICONS,upgrade,canBackfill,backfillCheckIn,weekStart,weekProgress,todayPlan,dayPlanSummary,today,parseDate,shiftDate,monthEnd,daysBetween,expected,scheduled,balance,earnedPoints,initialState,validate,uid,startCycle,checkIn,undoCheckIn,finishCycle,redeem,isOneTimeReward,rewardAvailable,rewardRedeemed,rewardExhausted,saveReward,archiveReward,deleteReward,dateValid,frequencyValid,requiredCheckins,cycleOutcome,checkInReward,undoCheckInCost,weeklyAwards,cyclePoints} from './model.js';
 export const icon=renderIcon;
 const KEY=LOCAL_DATA_KEY;
 const VIEW_KEY=HABIT_VIEW_KEY;
@@ -188,24 +188,37 @@ function addHabit(){
  ${ready.map(t=>`<button class="row-open template-choice" data-action="start" data-id="${t.id}">${habitIcon(t)}<span class="copy"><strong>${esc(t.name)}</strong></span>${icon('chevron-right')}</button>`).join('')}`);
 }
 const rewardIcon=r=>`<span class="habit-icon">${icon(rewardIconKey(r))}</span>`;
-function rewardRow(r){
- const short=r.cost-balance(state);
+const hiddenReward=r=>r.archived&&!rewardExhausted(state,r);
+function rewardRow(r,points){
+ const short=r.cost-points;
  return `<li class="habit-row"><div class="row-open">${rewardIcon(r)}
- <span class="copy"><strong>${esc(r.name)}</strong><small>${r.cost.toLocaleString()} 积分</small></span></div>
+ <span class="copy"><strong>${esc(r.name)}</strong><small>${r.cost.toLocaleString()} 积分 · ${isOneTimeReward(r)?'一次性':'可重复'}</small></span></div>
  ${short>0?`<span class="sub">还差 ${short.toLocaleString()} 分</span>`:`<button class="text-btn" data-action="redeem" data-id="${r.id}">兑换</button>`}
  <button class="small-icon" data-action="edit-reward" data-id="${r.id}" aria-label="编辑${esc(r.name)}" title="编辑奖励">${icon('edit')}</button></li>`;
 }
+function redemptionRow(record){
+ return `<li class="habit-row"><div class="row-open">${rewardIcon(record)}
+ <span class="copy"><strong>${esc(record.name)}</strong><small>${new Date(record.redeemedAt).toLocaleString('zh-CN')}</small></span></div>
+ <span>−${record.cost} 分</span></li>`;
+}
 function rewards(){
- const available=state.rewards.filter(r=>rewardAvailable(state,r));
- const spent=state.redemptions.reduce((a,r)=>a+r.cost,0);
  const past=rewardTab==='history';
- const hidden=state.rewards.some(r=>r.archived&&!rewardRedeemed(state,r.id));
- const history=state.redemptions.length?`<ul class="habit-list">${[...state.redemptions].reverse().map(r=>`<li class="habit-row"><div class="row-open">${rewardIcon(r)}<span class="copy"><strong>${esc(r.name)}</strong><small>${new Date(r.redeemedAt).toLocaleString('zh-CN')}</small></span></div><span>−${r.cost} 分</span></li>`).join('')}</ul>`:empty('暂无兑换记录');
- const shop=available.length?`<ul class="habit-list">${available.map(rewardRow).join('')}</ul>`:empty('暂无可兑换的奖励','每份奖励只能兑换一次。',addAction('edit-reward','新建奖励','btn'));
+ const available=past?[]:state.rewards.filter(r=>rewardAvailable(state,r));
+ const spent=state.redemptions.reduce((sum,r)=>sum+r.cost,0);
+ const points=balance(state);
+ const rows=past?[...state.redemptions].reverse().map(redemptionRow):available.map(r=>rewardRow(r,points));
+ const list=rows.length?`<ul class="habit-list">${rows.join('')}</ul>`:past?empty('暂无兑换记录'):empty('暂无可兑换的奖励','',addAction('edit-reward','新建奖励','btn'));
  return `${head('奖励','',past||available.length?addAction('edit-reward','新建奖励'):'')}
- <div class="metrics"><div><span>可用积分</span><strong>${balance(state).toLocaleString()}</strong></div><div><span>累计获得</span><strong>${earnedPoints(state).toLocaleString()}</strong></div><div><span>已兑换</span><strong>${spent.toLocaleString()}</strong></div></div>
+ <div class="metrics"><div><span>可用积分</span><strong>${points.toLocaleString()}</strong></div><div><span>累计获得</span><strong>${earnedPoints(state).toLocaleString()}</strong></div><div><span>已兑换</span><strong>${spent.toLocaleString()}</strong></div></div>
  ${tabs([['reward-shop','待兑换',!past],['reward-history','兑换记录',past]])}
- ${past?history:shop}${!past&&hidden?'<button class="text-btn" data-action="archived-rewards">查看已收起的奖励</button>':''}`;
+ ${list}${!past&&state.rewards.some(hiddenReward)?'<button class="text-btn" data-action="archived-rewards">查看已收起的奖励</button>':''}`;
+}
+function archivedRewards(){
+ modal('已收起的奖励',state.rewards.filter(hiddenReward).map(r=>`<div class="history-row">
+  <span class="archived-reward">${rewardIcon(r)}${esc(r.name)}</span>
+  <div class="row">${rewardRedeemed(state,r.id)?'':`<button class="btn danger" data-action="delete-reward" data-id="${r.id}">删除</button>`}
+   <button class="btn secondary" data-action="restore-reward" data-id="${r.id}">恢复</button>
+  </div></div>`).join(''));
 }
 function history(){
  const last=historyTab==='last',all=historyTab==='cycles';
@@ -395,21 +408,39 @@ function moveCycleCalendar(id,direction){
 }
 
 function rewardForm(id){
- const r=id?state.rewards.find(x=>x.id===id):{name:'',cost:300};
+ const r=id?state.rewards.find(x=>x.id===id):{name:'',cost:300,oneTime:false};
  if(!r)throw new Error('奖励不存在。');
- if(id&&rewardRedeemed(state,id))throw new Error('已兑换的奖励不能修改，请新建一个奖励。');
+ const used=id&&rewardRedeemed(state,id);
+ if(used&&isOneTimeReward(r))throw new Error('已兑换的一次性奖励不能修改。');
+ const mode=used?'<p class="form-note">可重复兑换。修改只影响之后的兑换。</p>':
+  choiceField('redemptionMode','兑换方式',[['repeat','可重复兑换'],['once','仅限一次']],isOneTimeReward(r)?'once':'repeat','segmented');
+ const manage=used?`<button type="button" class="btn secondary" data-action="archive-reward" data-id="${id}">收起奖励</button>`:
+  `<button type="button" class="btn danger" data-action="delete-reward" data-id="${id}">删除奖励</button>`;
  modal(id?'编辑奖励':'新建奖励',`<form id="reward-form" data-id="${id||''}">
   <label for="name">奖励名称</label>
   <input id="name" name="name" required maxlength="60" placeholder="例如，100 元购物卡" value="${esc(r.name)}">
   ${iconPicker(rewardIconKey(r),'奖励图标',REWARD_ICON_GROUPS,REWARD_ICONS)}
   <label for="cost">兑换所需积分</label>
   <input type="number" id="cost" name="cost" inputmode="numeric" min="1" max="1000000" required value="${r.cost}">
-  <p class="form-note">每份奖励仅可兑换一次，兑换后移入记录。</p>
-  <div class="modal-actions">${id?`<button type="button" class="btn danger" data-action="delete-reward" data-id="${id}">删除奖励</button>`:''}
+  ${mode}
+  <div class="modal-actions">${id?manage:''}
    <button class="btn" type="submit">${id?'保存奖励':'创建奖励'}</button>
   </div>
  </form>`);
  if(!id)bindIconSuggestions(dialog.querySelector('#reward-form'),suggestRewardIcon);
+}
+function confirmRedemption(id){
+ const r=state.rewards.find(r=>r.id===id);
+ if(!rewardAvailable(state,r))throw new Error('这个奖励已不可兑换。');
+ const note=isOneTimeReward(r)?'这是一次性奖励，兑换后仅保留记录。':'此奖励可重复兑换。';
+ confirm('兑换这个奖励？',`「${esc(r.name)}」扣除 ${r.cost.toLocaleString()} 分，兑换后剩余 ${(balance(state)-r.cost).toLocaleString()} 分。${note}`,'confirm-redeem',id,'确认兑换');
+}
+function redeemConfirmed(id){
+ // Consume the confirmation even if another tab changed the price or balance.
+ if(!dialog.open)return;
+ close();
+ commit(s=>redeem(s,id));
+ toast(`兑换成功，剩余 ${balance(state).toLocaleString()} 积分`);
 }
 function confirm(title,body,action,id,label='确认'){modal(title,`<p>${body}</p><div class="modal-actions"><button class="btn secondary" data-action="close">取消</button><button class="btn" data-action="${action}" data-id="${id}">${label}</button></div>`)}
 function confirmHabitDeletion(kind,id){
@@ -494,15 +525,15 @@ const actions={
  'delete-reward':id=>{const r=state.rewards.find(r=>r.id===id);if(!r)throw new Error('奖励不存在。');if(rewardRedeemed(state,id))throw new Error('已兑换的奖励需保留记录，不能删除。');confirm('删除这个奖励？',`「${esc(r.name)}」将被永久删除，无法恢复。不会扣除积分。`,'confirm-delete-reward',id,'确认删除')},
  'confirm-delete-reward':id=>{commit(s=>deleteReward(s,id));close();toast('奖励已删除')},
  'restore-reward':id=>{commit(s=>archiveReward(s,id,false));close();toast('奖励已恢复到待兑换')},
- 'archived-rewards':()=>modal('已收起的奖励',state.rewards.filter(r=>r.archived&&!rewardRedeemed(state,r.id)).map(r=>`<div class="history-row"><span class="archived-reward">${rewardIcon(r)}${esc(r.name)}</span><div class="row"><button class="btn danger" data-action="delete-reward" data-id="${r.id}">删除</button><button class="btn secondary" data-action="restore-reward" data-id="${r.id}">恢复</button></div></div>`).join('')),
+ 'archive-reward':id=>{commit(s=>archiveReward(s,id));close();toast('奖励已收起，兑换记录保留')},
+ 'archived-rewards':archivedRewards,
  'template-history':id=>{const cycles=state.cycles.filter(c=>c.templateId===id);modal('每一期的记录',cycles.length?[...cycles].reverse().map(historyRow).join(''):'<p>这个习惯还没有开始过。</p>')},
  'start-again':id=>{const t=state.templates.find(t=>t.id===id);if(t.archived)throw new Error('请先在习惯模板中恢复这个模板。');const c=state.cycles.find(c=>c.templateId===id&&c.status==='active');if(c){detail(c.id);return}startForm(id)},
  'finish-ended':id=>{const c=state.cycles.find(c=>c.id===id),empty=count(c)===0;confirm('提前结束这一期？',empty?'这一期还没有打卡，结束后将直接删除，不留下历史记录。习惯模板会保留，可以随时重新开始。':'已经执行过的每一次都会保留，获得的积分不变。这一期会记为「提前结束」，不计入完成的周期。','confirm-ended',id,empty?'结束并删除':'结束并归档')},
  'finish-completed':id=>{const c=state.cycles.find(c=>c.id===id);if(today()<c.endDate)throw new Error('尚未到达结束日期。');const result=cycleOutcome(state,c),progress=cyclePlanProgress(c);confirm('结束并归档这一期？',`本期计划完成 ${progress.counted} / ${progress.planned} 次，完成率 ${progress.rate}%。${progress.extra?`另有 ${progress.extra} 次额外打卡。`:''}${thresholdText(c)} 归档结果：${result==='completed'?'已完成':'未达标'}。已得积分保留。归档后不能继续打卡或补卡。`,'confirm-completed',id,'确认归档')},
  'confirm-ended':id=>{const result=commit(s=>finishCycle(s,id,'ended'));close();toast(result==='deleted'?'未执行的这一期已删除，模板仍保留':'已归档到「记录」')},
  'confirm-completed':id=>{const result=commit(s=>finishCycle(s,id,'completed'));close();toast(result==='completed'?'这一期已完成，已收入「记录」':'这一期未达标，记录和积分已保留')},
- redeem:id=>{const r=state.rewards.find(r=>r.id===id);if(!rewardAvailable(state,r))throw new Error('这个奖励已兑换或已收起，请新建奖励或恢复未兑换的奖励。');confirm('兑换这个奖励？',`${esc(r.name)} · ${r.cost} 分。兑换后余额为 ${balance(state)-r.cost} 分。兑换后移入记录，这个奖励不能重复兑换。`,'confirm-redeem',id,'确认兑换')},
- 'confirm-redeem':id=>{commit(s=>redeem(s,id));close();toast('兑换成功，已移入兑换记录')},
+ redeem:confirmRedemption,'confirm-redeem':redeemConfirmed,
  export:()=>{if(storageError){download(lastRaw||localStorage.getItem(KEY)||'{}',`一期-原始数据-${today()}.json`);return}const copy=structuredClone(state);copy.lastExportAt=new Date().toISOString();download(JSON.stringify(copy,null,2),`一期-备份-${today()}.json`);commit(s=>{s.lastExportAt=copy.lastExportAt});toast('已导出，请妥善保存备份文件')},
  import:()=>document.querySelector('#import-file').click(),
  'confirm-import':()=>{if(!pendingImport)throw new Error('请重新选择备份文件。');validate(pendingImport);commit(s=>{for(const k of Object.keys(s))delete s[k];Object.assign(s,structuredClone(pendingImport))},{replace:true});pendingImport=null;close();toast('备份已恢复')}
@@ -575,6 +606,7 @@ document.addEventListener('submit',e=>{
    saveAndStart(data,id);
   }else{
    const fields={name:data.get('name').trim(),icon:data.get('icon'),cost:Number(data.get('cost'))};
+   if(data.has('redemptionMode'))fields.oneTime=data.get('redemptionMode')==='once';
    commit(s=>saveReward(s,fields,id||null));
    if(rewardTab!=='shop'){rewardTab='shop';render()}
    toast(id?'奖励已保存':'新奖励已创建');

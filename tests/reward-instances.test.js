@@ -4,14 +4,86 @@ import assert from 'node:assert/strict';
 import {initialState,deleteReward,startCycle,checkIn,today,balance,upgrade,validate,saveReward,archiveReward,rewardAvailable,rewardRedeemed,redeem} from '../src/model.js';
 function funded(){const s=populatedState();s.templates[0].points=1000;const c=startCycle(s,s.templates[0].id,today(),today());checkIn(s,c.id);return s}
 function unchanged(s,fn){const before=structuredClone(s);assert.throws(fn);assert.deepEqual(s,before)}
-test('a reward can be redeemed once, then becomes read-only and cannot be restored',()=>{
- const s=funded(),r=saveReward(s,{name:'买一本书',cost:100});
+test('new rewards repeat by default with independent snapshots and balance checks',()=>{
+ const s=funded(),r=saveReward(s,{name:'购物卡',cost:300,icon:'giftCard'});
+ assert.equal(r.oneTime,false);
+ const first=redeem(s,r.id);
+ assert.equal(rewardRedeemed(s,r.id),true);
+ assert.equal(rewardAvailable(s,r),true);
+ saveReward(s,{name:'电影票',cost:350,icon:'film'},r.id);
+ assert.equal(r.oneTime,false);
+ const second=redeem(s,r.id);
+ assert.notEqual(first.id,second.id);
+ assert.deepEqual(s.redemptions.map(x=>[x.rewardId,x.name,x.cost,x.icon]),[
+  [r.id,'购物卡',300,'giftCard'],[r.id,'电影票',350,'film']
+ ]);
+ assert.equal(balance(s),350);
+ const restored=upgrade(JSON.parse(JSON.stringify(s)));
+ assert.deepEqual(restored,s);
+ redeem(restored,r.id);
+ assert.equal(balance(restored),0);
+ unchanged(restored,()=>redeem(restored,r.id));
+ assert.equal(restored.redemptions.length,3);
+ validate(restored);
+});
+test('used repeatable rewards can be put away and restored without deleting history',()=>{
+ const s=funded(),r=saveReward(s,{name:'看电影',cost:100});
+ const record=redeem(s,r.id);
+ unchanged(s,()=>saveReward(s,{name:'改名',cost:30,oneTime:true},r.id));
+ unchanged(s,()=>deleteReward(s,r.id));
+ archiveReward(s,r.id);
+ assert.equal(rewardAvailable(s,r),false);
+ unchanged(s,()=>redeem(s,r.id));
+ unchanged(s,()=>deleteReward(s,r.id));
+ assert.deepEqual(upgrade(JSON.parse(JSON.stringify(s))),s);
+ archiveReward(s,r.id,false);
+ assert.equal(rewardAvailable(s,r),true);
+ assert.equal(balance(s),900);
+ assert.deepEqual(s.redemptions,[record]);
+ redeem(s,r.id);assert.equal(balance(s),800);
+});
+test('an explicit one-time reward becomes read-only and cannot be restored',()=>{
+ const s=funded(),r=saveReward(s,{name:'买一本书',cost:100,oneTime:true});
+ saveReward(s,{name:'买一本书',cost:100},r.id);
+ assert.equal(r.oneTime,true);
  assert.equal(rewardAvailable(s,r),true);redeem(s,r.id);
  assert.equal(balance(s),900);assert.equal(rewardAvailable(s,r),false);assert.equal(rewardRedeemed(s,r.id),true);
  unchanged(s,()=>redeem(s,r.id));
  unchanged(s,()=>saveReward(s,{name:'另一本书',cost:50},r.id));
+ unchanged(s,()=>saveReward(s,{name:r.name,cost:100,oneTime:false},r.id));
  unchanged(s,()=>archiveReward(s,r.id));unchanged(s,()=>archiveReward(s,r.id,false));
  assert.deepEqual(upgrade(JSON.parse(JSON.stringify(s))),s);
+});
+test('legacy pending rewards keep single-use semantics unless changed before first use',()=>{
+ const s=funded(),[once,repeat]=s.rewards;
+ assert.equal(Object.hasOwn(once,'oneTime'),false);
+ const original=structuredClone(s);
+ assert.deepEqual(upgrade(JSON.parse(JSON.stringify(s))),original);
+ redeem(s,once.id);
+ assert.equal(rewardAvailable(s,once),false);
+ unchanged(s,()=>redeem(s,once.id));
+ unchanged(s,()=>saveReward(s,{name:once.name,cost:100,oneTime:false},once.id));
+ saveReward(s,{name:repeat.name,cost:100,oneTime:false},repeat.id);
+ redeem(s,repeat.id);redeem(s,repeat.id);
+ assert.equal(balance(s),500);
+ const fresh=saveReward(s,{name:'甜品',cost:50});
+ saveReward(s,{name:fresh.name,cost:50,oneTime:true},fresh.id);
+ redeem(s,fresh.id);unchanged(s,()=>redeem(s,fresh.id));
+ assert.deepEqual(upgrade(JSON.parse(JSON.stringify(s))),s);
+});
+test('invalid modes and duplicate explicit one-time records are rejected',()=>{
+ const s=funded(),r=saveReward(s,{name:'旅行',cost:50,oneTime:true});
+ for(const oneTime of ['false',0,1,null,{},[]]){
+  const fields={name:'其他',cost:5,oneTime};
+  unchanged(s,()=>saveReward(s,fields));
+  unchanged(s,()=>saveReward(s,fields,r.id));
+  const copy=structuredClone(s);
+  copy.rewards[0].oneTime=oneTime;
+  assert.throws(()=>upgrade(copy),/奖励设置/);
+ }
+ const record=redeem(s,r.id);
+ s.redemptions.push({...record,id:'second'});
+ assert.throws(()=>upgrade(s),/一次性奖励/);
 });
 test('new rewards with the same name are independent instances and spend points separately',()=>{
  const s=funded(),first=saveReward(s,{name:'看电影',cost:100});redeem(s,first.id);
@@ -70,8 +142,8 @@ test('deleting pending or legacy hidden rewards removes them permanently without
  unchanged(s,()=>deleteReward(s,claimed.id));unchanged(s,()=>deleteReward(s,'missing'));validate(s);
 });
 
-test('reward edits preserve a manual icon and redemption snapshots keep their own icon',()=>{
- const s=funded(),r=saveReward(s,{name:'购物卡',icon:'bag',cost:90});
+test('one-time reward edits preserve a manual icon and redemption snapshots keep their own icon',()=>{
+ const s=funded(),r=saveReward(s,{name:'购物卡',icon:'bag',cost:90,oneTime:true});
  saveReward(s,{name:'50 元购物卡',cost:100},r.id);
  assert.equal(r.icon,'bag');
  saveReward(s,{name:r.name,icon:'giftCard',cost:100},r.id);

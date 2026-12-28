@@ -429,6 +429,8 @@ fieldset legend{margin-top:0}
  .modal-body:has([data-activity-form="item"],#reward-form){padding-bottom:max(10px,env(safe-area-inset-bottom))}
  :is([data-activity-form="item"],#reward-form)>label,#reward-form>.icon-field{margin-block:8px 4px}
  :is([data-activity-form="item"],#reward-form)>label:first-child{margin-top:0}
+ #reward-form .choice-field{margin-top:8px}
+ #reward-form .choice-field legend{margin-bottom:4px}
  :is([data-activity-form="item"],#reward-form) .modal-actions{margin-top:10px}
  .activity-art{margin-top:5px}
  .activity-art summary{min-height:44px}
