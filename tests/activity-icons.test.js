@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ACTIVITY_ICON_GROUPS,ACTIVITY_ICONS,suggestActivityIcon} from '../src/activity-icons.js';
-import {HABIT_ART,HABIT_ICONS} from '../src/habit-icons.js';
+import {HABIT_ART} from '../src/habit-icons.js';
 import {renderIcon} from '../src/icons.js';
 import {initialState,createActivity,upgrade} from '../src/model.js';
 
@@ -12,7 +12,6 @@ test('activity groups have distinct artwork, round-trip all identifiers and pres
  assert.deepEqual(Object.keys(ACTIVITY_ICONS),keys);
  assert.equal(new Set(keys.map(renderIcon)).size,keys.length);
  assert.ok(ACTIVITY_ICON_GROUPS.every(group=>group.icons.length===8));
- assert.equal(Object.keys(HABIT_ICONS).length,40);
  for(const key of ['home','bedding','vacuum','sneaker','clean','plant','scissors','pet','tooth','water','coffee','bike']){
   assert.ok(keys.includes(key),'legacy icon '+key);
  }

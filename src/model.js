@@ -1,6 +1,7 @@
 export const VERSION=4;
 import {HABIT_ICONS} from './habit-icons.js';
 import {ACTIVITY_ICONS} from './activity-icons.js';
+import {REWARD_ICONS,rewardIconKey} from './reward-icons.js';
 export {HABIT_ICONS};
 import {uid,today,parseDate,dateValid} from './core.js';
 export {uid,today,parseDate,dateValid};
@@ -14,7 +15,8 @@ const ensure=(ok,msg)=>{if(!ok)throw new Error(msg)};
 const nameValid=s=>typeof s==='string'&&s.trim().length>0&&s.length<=60;
 const int=(v,min=0,max=1000000)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 const daysValid=days=>Array.isArray(days)&&days.length>0&&days.length<=7&&new Set(days).size===days.length&&days.every(d=>int(d,0,6));
-function snapshotValid(t){return t&&nameValid(t.name)&&Object.hasOwn(HABIT_ICONS,t.icon)&&['easy','medium','hard'].includes(t.difficulty)&&int(t.points,1,1000)&&!Object.hasOwn(t,'days')}
+function snapshotValid(t){return t&&nameValid(t.name)&&typeof t.icon==='string'&&Object.hasOwn(HABIT_ICONS,t.icon)&&['easy','medium','hard'].includes(t.difficulty)&&int(t.points,1,1000)&&!Object.hasOwn(t,'days')}
+const rewardIconValid=r=>!Object.hasOwn(r,'icon')||(typeof r.icon==='string'&&Object.hasOwn(REWARD_ICONS,r.icon));
 export function frequencyValid(f){return !!f&&(f.type==='daily'||(f.type==='weekdays'&&daysValid(f.days))||(f.type==='weekly'&&int(f.times,1,7)))}
 export function upgrade(input){
  const s=structuredClone(input);
@@ -57,8 +59,8 @@ export function validate(s){
   checkKeys.add(key);
  }
  for(const c of s.cycles)if(['completed','failed'].includes(c.status))ensure(c.status===cycleOutcome(s,c),'周期结果与达标比例不一致。');
- const rs=new Set();for(const r of s.rewards){ensure(nameValid(r.name)&&int(r.cost,1)&&typeof r.archived==='boolean','奖励设置无效。');rs.add(r.id)}
- for(const r of s.redemptions)ensure(rs.has(r.rewardId)&&nameValid(r.name)&&int(r.cost,1)&&typeof r.redeemedAt==='string'&&Number.isFinite(Date.parse(r.redeemedAt)),'兑换记录无效。');
+ const rs=new Set();for(const r of s.rewards){ensure(nameValid(r.name)&&int(r.cost,1)&&rewardIconValid(r)&&typeof r.archived==='boolean','奖励设置无效。');rs.add(r.id)}
+ for(const r of s.redemptions)ensure(rs.has(r.rewardId)&&nameValid(r.name)&&int(r.cost,1)&&rewardIconValid(r)&&typeof r.redeemedAt==='string'&&Number.isFinite(Date.parse(r.redeemedAt)),'兑换记录无效。');
  validateGoals(s);
  ensure(Number.isSafeInteger(balance(s))&&balance(s)>=0,'备份中的积分余额不能为负数。');
  ensure(s.lastExportAt===null||(typeof s.lastExportAt==='string'&&Number.isFinite(Date.parse(s.lastExportAt))),'备份时间无效。');return s;
@@ -196,13 +198,15 @@ export function rewardRedeemed(s,id){return s.redemptions.some(record=>record.re
 export function rewardAvailable(s,reward){return !!reward&&!reward.archived&&!rewardRedeemed(s,reward.id)}
 export function saveReward(s,fields,id=null){
  ensure(fields&&nameValid(fields.name)&&int(fields.cost,1),'请填写不超过 60 字的奖励名称和 1–1,000,000 的整数积分。');
+ ensure(rewardIconValid(fields),'请选择有效的奖励图标。');
  if(id){
   const reward=s.rewards.find(r=>r.id===id);ensure(reward,'奖励不存在。');
   ensure(!rewardRedeemed(s,id),'已兑换的奖励不能修改，请新建一个奖励。');
+  reward.icon=fields.icon??rewardIconKey(reward);
   reward.name=fields.name.trim();reward.cost=fields.cost;return reward;
  }
  ensure(s.rewards.length<100000,'奖励数量已达上限。');
- const reward={id:uid(),name:fields.name.trim(),cost:fields.cost,archived:false};s.rewards.push(reward);return reward;
+ const reward={id:uid(),name:fields.name.trim(),icon:rewardIconKey(fields),cost:fields.cost,archived:false};s.rewards.push(reward);return reward;
 }
 export function deleteReward(s,id){
  const index=s.rewards.findIndex(r=>r.id===id);ensure(index>=0,'奖励不存在。');
@@ -214,4 +218,11 @@ export function archiveReward(s,id,archived=true){
  ensure(!rewardRedeemed(s,id),'已兑换的奖励已保留在记录中，请新建一个奖励。');
  reward.archived=archived;return reward;
 }
-export function redeem(s,id){const r=s.rewards.find(r=>r.id===id);ensure(r,'奖励不存在。');ensure(!rewardRedeemed(s,id),'这个奖励已经兑换过了，请新建一个奖励。');ensure(rewardAvailable(s,r),'奖励已收起，请先恢复。');ensure(balance(s)>=r.cost,'积分还不够，再积累一点。');const record={id:uid(),rewardId:id,name:r.name,cost:r.cost,redeemedAt:new Date().toISOString()};s.redemptions.push(record);return record}
+export function redeem(s,id){
+ const r=s.rewards.find(r=>r.id===id);ensure(r,'奖励不存在。');
+ ensure(!rewardRedeemed(s,id),'这个奖励已经兑换过了，请新建一个奖励。');
+ ensure(rewardAvailable(s,r),'奖励已收起，请先恢复。');
+ ensure(balance(s)>=r.cost,'积分还不够，再积累一点。');
+ const record={id:uid(),rewardId:id,name:r.name,icon:rewardIconKey(r),cost:r.cost,redeemedAt:new Date().toISOString()};
+ s.redemptions.push(record);return record;
+}
