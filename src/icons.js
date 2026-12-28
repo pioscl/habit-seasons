@@ -33,10 +33,10 @@ export function renderIcon(name){
  return `<svg ${attrs} viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
 }
 
-export function iconChoices(selected,groups,labels,{captions=false}={}){
+export function iconChoices(selected,groups,labels){
  const active=groups.findIndex(group=>group.icons.includes(selected));
  const option=key=>`<label><input type="radio" name="icon" value="${key}" aria-label="${labels[key]}" ${selected===key?'checked':''} required>
-  <span>${renderIcon(key)}${captions?labels[key]:''}</span></label>`;
+  <span>${renderIcon(key)}${labels[key]}</span></label>`;
  return `<div class="icon-categories" role="group" aria-label="图标分类">${groups.map(({name},i)=>
   `<button type="button" data-action="icon-category" data-id="${i}" aria-pressed="${i===active}">${name}</button>`).join('')}</div>
   ${groups.map(({icons},i)=>`<div class="icon-picker" data-icon-group="${i}" ${i===active?'':'hidden'}>${icons.map(option).join('')}</div>`).join('')}`;
@@ -44,4 +44,21 @@ export function iconChoices(selected,groups,labels,{captions=false}={}){
 export function showIconGroup(root,id){
  for(const group of root.querySelectorAll('[data-icon-group]'))group.hidden=group.dataset.iconGroup!==id;
  for(const button of root.querySelectorAll('[data-action="icon-category"]'))button.setAttribute('aria-pressed',String(button.dataset.id===id));
+}
+
+// Only bind this to new entries. Clicking the current suggestion counts as a choice too.
+export function bindIconSuggestions(form,suggest){
+ let manual=false;
+ form.addEventListener('click',e=>{
+  if(e.target.name==='icon')manual=true;
+ });
+ form.elements.name.addEventListener('input',e=>{
+  if(manual)return;
+  const next=suggest(e.target.value);
+  const radio=form.querySelector(`input[name="icon"][value="${next}"]`);
+  if(radio.checked)return;
+  radio.checked=true;
+  showIconGroup(form,radio.closest('[data-icon-group]').dataset.iconGroup);
+  radio.dispatchEvent(new Event('change',{bubbles:true}));
+ });
 }

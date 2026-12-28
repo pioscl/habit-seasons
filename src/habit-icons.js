@@ -1,112 +1,39 @@
-export const HABIT_ICON_GROUPS = [
-  {
-    "name": "身心健康",
-    "icons": [
-      "leaf",
-      "water",
-      "moon",
-      "sun",
-      "heart",
-      "calm",
-      "pill",
-      "tooth"
-    ]
-  },
-  {
-    "name": "运动活力",
-    "icons": [
-      "run",
-      "dumbbell",
-      "bike",
-      "walk",
-      "swim",
-      "stretch",
-      "ball",
-      "mountain"
-    ]
-  },
-  {
-    "name": "学习创作",
-    "icons": [
-      "book",
-      "pencil",
-      "code",
-      "language",
-      "music",
-      "palette",
-      "camera",
-      "brain"
-    ]
-  },
-  {
-    "name": "生活日常",
-    "icons": [
-      "home",
-      "coffee",
-      "meal",
-      "fruit",
-      "clean",
-      "plant",
-      "pet",
-      "wallet"
-    ]
-  },
-  {
-    "name": "专注成长",
-    "icons": [
-      "target",
-      "timer",
-      "phone",
-      "journal",
-      "smile",
-      "people",
-      "globe",
-      "briefcase"
-    ]
-  }
+// Short category names keep all six choices visible on a phone.
+const sections=[
+ {name:'健康',icons:{
+  leaf:'健康',water:'喝水',moon:'睡眠',sun:'早起',
+  heart:'关爱',calm:'冥想',pill:'用药',tooth:'护齿',
+  scale:'体重',eye:'护眼',skincare:'护肤',salad:'轻食'
+ }},
+ {name:'运动',icons:{
+  run:'跑步',dumbbell:'力量',bike:'骑行',walk:'散步',
+  swim:'游泳',stretch:'拉伸',ball:'球类',mountain:'徒步',
+  elliptical:'椭圆机',yoga:'瑜伽',jumpRope:'跳绳',shuttle:'羽毛球'
+ }},
+ {name:'学习',icons:{
+  book:'阅读',pencil:'写作',code:'编程',language:'语言',
+  headphones:'听力',mic:'口语',flashcards:'单词',course:'课程',
+  brain:'学习',checklist:'刷题',graduation:'考试',deskLamp:'自习'
+ }},
+ {name:'生活',icons:{
+  home:'日常',coffee:'休息',meal:'饮食',fruit:'水果',
+  clean:'清洁',plant:'植物',pet:'宠物',wallet:'储蓄',
+  bedding:'整理床铺',washer:'洗衣',cook:'做饭',receipt:'记账'
+ }},
+ {name:'成长',icons:{
+  target:'目标',timer:'专注',phone:'少看手机',journal:'日记',
+  smile:'心情',people:'社交',globe:'探索',briefcase:'工作',
+  flag:'里程碑',trophy:'挑战',chart:'进步',bulb:'灵感'
+ }},
+ {name:'兴趣',icons:{
+  music:'音乐',palette:'绘画',camera:'摄影',film:'电影',
+  guitar:'乐器',gamepad:'游戏',flower:'花艺',tent:'露营',
+  plane:'旅行',ticket:'演出',puzzle:'拼图',tea:'品茶'
+ }}
 ];
-export const HABIT_ICONS = {
-  "leaf": "健康",
-  "water": "喝水",
-  "moon": "睡眠",
-  "sun": "早起",
-  "heart": "关爱",
-  "calm": "冥想",
-  "pill": "用药",
-  "tooth": "护齿",
-  "run": "跑步",
-  "dumbbell": "力量",
-  "bike": "骑行",
-  "walk": "散步",
-  "swim": "游泳",
-  "stretch": "拉伸",
-  "ball": "球类",
-  "mountain": "徒步",
-  "book": "阅读",
-  "pencil": "写作",
-  "code": "编程",
-  "language": "语言",
-  "music": "音乐",
-  "palette": "绘画",
-  "camera": "摄影",
-  "brain": "学习",
-  "home": "日常",
-  "coffee": "休息",
-  "meal": "饮食",
-  "fruit": "水果",
-  "clean": "清洁",
-  "plant": "植物",
-  "pet": "宠物",
-  "wallet": "储蓄",
-  "target": "目标",
-  "timer": "专注",
-  "phone": "少看手机",
-  "journal": "日记",
-  "smile": "心情",
-  "people": "社交",
-  "globe": "探索",
-  "briefcase": "工作"
-};
+export const HABIT_ICON_GROUPS=sections.map(({name,icons})=>({name,icons:Object.keys(icons)}));
+export const HABIT_ICONS=Object.assign({},...sections.map(group=>group.icons));
+
 // Each glyph uses a shared 24-unit grid. Broad silhouettes stay legible at 22–28 px.
 const tint='var(--tint)',deep='var(--deep)',paper='var(--paper)',solid='currentColor';
 const line=(d,w=1.85,color=solid)=>`<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}"/>`;
@@ -136,6 +63,164 @@ const petal=shape('M12 20C5.2 20 2 16.6 1.8 9.6c6 .5 9.4 4 10.2 10.4',tint);
 const leafLeft=shape('M11.8 14.3c-6.2.1-9-3.4-9.4-9.2 5.4-.1 9.4 2.7 9.4 9.2',tint);
 const tooth='M12 4.3c4.4-2.4 9.5-.8 8.8 5.3-.3 2.9-1.5 4-2.1 7.6-.4 2.6-1.4 4.4-2.9 4.4-2.2 0-1.4-7.8-3.8-7.8s-1.6 7.8-3.8 7.8c-1.5 0-2.5-1.8-2.9-4.4-.6-3.6-1.8-4.7-2.1-7.6-.7-6.1 4.4-7.7 8.8-5.3';
 export const HABIT_ART={
+ // Shopping. Keep the ribbon off-centre so the card reads differently from the box.
+ present:['rose',
+  box(3.3,9,17.4,13,2.5)+box(3.3,10,17.4,3.6,0,deep)+box(1.6,7.3,20.8,4.6,1.7,tint)
+  +line('M12 8C2.4 7.4 5 1 8.2 3 10.3 4.1 12 8 12 8s1.7-3.9 3.8-5C19 1 21.6 7.4 12 8Z',2.2)
+  +box(10.1,7.3,3.8,14.7,.4,'#ffdf89')],
+ giftCard:['jade',
+  box(1,6.1,22,14.7,2.9)+shape('M1 10h22v2.5H1z',deep)
+  +box(6.2,6.1,2.8,14.7,.2,'#ffdc79')+line('M12.7 16.9h3.8m2.8 0h.2',1.7,paper)
+  +line('M7.6 6.9C7.1 5.1 5.9 2 3.9 2.8 1.5 3.7 3.6 7.3 7.6 6.9 8.1 5.1 9.3 2 11.3 2.8 13.7 3.7 11.6 7.3 7.6 6.9Z',1.9,'#eea32c')
+  +dot(7.6,6.6,1.55,'#ffdc79')],
+ coupon:['plum',group(-12,
+  shape('M1.6 9.5V6.6q0-2.1 2.1-2.1h16.6q2.1 0 2.1 2.1v2.9a2.5 2.5 0 1 0 0 5v2.9q0 2.1-2.1 2.1H3.7q-2.1 0-2.1-2.1v-2.9a2.5 2.5 0 1 0 0-5')
+  +line('m9 15.6 6-7.2',1.9,paper)+dot(9.1,9.1,1.45,paper)+dot(14.9,14.9,1.45,paper)
+  +line('M18.4 5v1.2m0 3v1.3m0 3v1.3m0 3v1.1',1.35,tint))],
+ bag:['peach',
+  line('M7.6 9V6.6a4.4 4.4 0 0 1 8.8 0V9',2.1,deep)
+  +shape('M4 8.4q.1-1.6 1.8-1.6h12.4q1.7 0 1.8 1.6L21.5 19q.4 3-2.8 3H5.3q-3.2 0-2.8-3z')
+  +shape('M17 6.8h1.2q1.7 0 1.8 1.6L21.5 19q.4 3-2.8 3H16z',tint)
+  +line('M7.4 10.4q.2 3 3.1 3t3.1-3',1.8,paper)],
+ // Food and leisure
+ bubbleTea:['cocoa',
+  line('M13.3 8 16 2h3.3',2.5,deep)+shape('M4.3 6h15.4l-1.6 13.8q-.3 2.3-2.5 2.3H8.4q-2.2 0-2.5-2.3z',tint)
+  +box(3.2,5.6,17.6,3.3,1.6)+line('m7.8 11 .3 2.6',1.55,paper)
+  +dot(9.1,18.3,1.35,deep)+dot(12,15.5,1.25,deep)+dot(14.8,18.7,1.4,deep)+dot(15.8,13,1.15,deep)],
+ cake:['rose',
+  shape('M2 10.7 13.2 5q6.2.7 8.7 6v8.1q0 1.9-2 1.9H4q-2 0-2-1.9z',tint)
+  +line('M2.6 16.8h18.8',1.85,paper)+shape('m2 10.6 11.2-5.7q6.2.7 8.7 6v2.2q-2.6 2.1-5.2 0-2.3 2.1-4.8 0-2.4 2.1-4.8 0-2.6 2.1-5.1 0z')
+  +line('M12.1 5Q12.8 2 15 1.9',1.7,'#42936d')+dot(11.8,6.6,3.2,deep)+dot(10.9,5.7,.95,paper)],
+ iceCream:['rose',
+  shape('M5.7 10.8h12.6l-5.2 10.9q-1.1 2-2.2 0z','#e99b38')+shape('M5.7 10.8h6.5V22q-.6.9-1.3-.3z','#ffd27c')
+  +dot(12,8.4,6.8,tint)+box(3.9,9.1,16.2,4.4,2.2)+box(8.1,10,2.9,5.5,1.4)
+  +line('M8.4 7.2q.7-2.4 3.2-2.6',1.7,paper)],
+ hotpot:['rose',
+  line('M7.7 6q-1.7-1.3 0-3.3M12 6q-1.7-1.3 0-3.3M16.3 6q-1.7-1.3 0-3.3',1.9,tint)
+  +box(5.7,18.6,12.6,3,1.5,deep)+shape('M2.3 10.2h19.4q-.8 9.9-9.7 9.9T2.3 10.2')
+  +box(1,8.4,22,3.6,1.8,deep)+line('M5.1 10.3h13.8',1.7,'#ffcf79')
+  +shape('M12 12.6q.1 1.8 1.9 2.9l.4-1.5C18 19.4 8 21.4 9.2 15.8q1.9.5 2.8-3.2','#ffdc81')],
+ pizza:['gold',group(-23,
+  shape('M1.8 6.5q10.2-6.5 20.4 0l-9.1 15q-1.1 1.7-2.2 0z',tint)
+  +line('M2.5 6.2Q12 .2 21.5 6.2',3.9,deep)+dot(9,9.2,2.1,'#d8604c')+dot(15.7,10.4,2.4,'#d8604c')+dot(11.8,15.8,1.7,'#d8604c'))],
+ tea:['sage',
+  shape('M2.1 9.5h19.8Q21 20.4 12 20.4T2.1 9.5',tint)+box(6.6,19,10.8,2.8,1.4,deep)
+  +box(1.5,8.5,21,3.5,1.7)+line('M5 10.3h14',1.5,deep)
+  +shape('M11.9 7.5Q6 7.6 6 2q5.5.1 5.9 5.5',tint)+shape('M12 7.5Q12.3 1.3 19 1.4 18.7 7.7 12 7.5')
+  +line('M6.1 14.2q.4 1.7 2 2.4',1.55,paper)],
+ beach:['tide',
+  line('M13.5 8.2 10 19.6',2.1,deep)+shape('M2.7 7.8a10.4 10 0 0 1 19.8 6.3Q13 8.7 2.7 7.8','#ed8049')
+  +shape('M9.2 8.7q2-5.7 6.7-6.3 2.5 3.4.1 8.3z','#ffcd78')
+  +shape('M1.1 20.6C6.3 16.5 13.8 16.2 22.9 21H1.1z',tint)+line('M2 21h20',1.9)],
+ bath:['tide',
+  line('M5 12V6.2q0-3.5 2.7-3.5 2.4 0 2.4 2.5M7 19v2m10-2v2',2.1,deep)
+  +dot(14.6,9.5,2.4,tint)+dot(19.7,6.6,1.5,tint)
+  +shape('M2.2 12h19.6q-.5 7.7-6.6 7.7H8.8Q2.7 19.7 2.2 12',tint)+box(1,10.6,22,3.1,1.5)
+  +line('M6.4 15.6q1 1.6 3 1.5',1.6,paper)],
+ // Health and exercise
+ scale:['jade',
+  box(2.1,2.2,19.8,19.8,4.5)+shape('M5.1 6.6q6.9-5.1 13.8 0l-2.8 5.9a9.5 9.5 0 0 0-8.2 0z',paper)
+  +line('m12 11.1 2.4-3.9',1.85,deep)+dot(12,11.2,1.55,deep)+line('m6.3 14.8.6 3.4m10.8-3.4-.6 3.4',2.5,tint)],
+ eye:['tide',
+  shape('M1.2 12Q6.1 3.8 12 4.1 18 3.8 22.8 12 18 20.2 12 19.9 6.1 20.2 1.2 12',tint)
+  +dot(12,12,6.2,paper)+dot(12,12,4.55)+dot(12,12,2.5,deep)+dot(13.7,10.3,1.35,paper)],
+ salad:['sage',
+  shape('M3.4 12q-3.8-6.7 2-6.6Q6 0 11 4.6l3.1 8',tint)
+  +shape('M9.4 13c-1.7-5.6 2.8-11.4 9-10.7q1.2 6-4 10.7')+line('m12 11 3-4',1.6,deep)
+  +dot(18,9.3,3.5,'#e27459')+shape('M2 12h20q-1.9 9.3-10 9.3T2 12',deep)
+  +box(1.1,11,21.8,3.3,1.6)+line('M7 15.9q1.1 1.4 3.2 1.7',1.5,tint)],
+ elliptical:['tide',
+  line('M2.6 21.3h18.8M15.1 21.2l3.5-13.8-2.9-4.5M3.5 4l5 12.3',2.1,deep)
+  +dot(7.2,16.5,5.1)+dot(7.2,16.5,2.6,tint)+line('m7.2 16.5 9.2-1.2 4.5-11.9',2.15)
+  +line('M12.7 15.7h5.1',2.65,deep)+line('M14 7.7h5.1',2.35,tint)],
+ yoga:['plum',
+  dot(12,4.6,2.7)+box(9,8.3,6,8.9,2.45)
+  +line('M9.9 9.8 7 13.5l-4.5-.8m11.6-2.9 2.9 3.7 4.5-.8',2.3)
+  +shape('M11.4 17.9C7.2 17.1 2 13.5 2 17.7q0 4 10 3.8z',tint)
+  +shape('M5.5 20.8q5.9-1.7 12.8-5.1C23.9 13 25.9 24 5.5 20.8',deep)],
+ jumpRope:['rose',
+  line('M4.1 10C-1 25.3 25 25.3 19.9 10',2.2,deep)
+  +line('m6.1 3-2.2 8m14-8 2.2 8',4.4)+line('M3.9 10.9l.5-1.8m15.7 1.8-.5-1.8',2.1,tint)],
+ shuttle:['jade',group(34,
+  shape('M4 5c-1.2-3.6 3-4.1 4.9-2.4q3.1-3.2 6.2 0C17 1 21.2 1.4 20 5l-4.2 10H8.2z',tint)
+  +line('m8.7 3.6 2.1 10m4.5-10-2.1 10',1.45,paper)+shape('M8 15h8v3.1a4 4 0 0 1-8 0z')
+  +box(7.3,13.3,9.4,3.3,1.5,deep))],
+ // Study
+ headphones:['iris',
+  line('M3.1 14v-2.6a8.9 8.9 0 1 1 17.8 0V14',2.6,deep)
+  +box(1.3,11.6,7.4,9.4,3)+box(15.3,11.6,7.4,9.4,3)
+  +box(5.3,10.6,4.3,11.1,2.1,tint)+box(14.4,10.6,4.3,11.1,2.1,tint)],
+ mic:['rose',
+  line('M4.4 10.7a7.6 7.6 0 0 0 15.2 0M12 18.3v3m-3.6.3h7.2',2.15,deep)
+  +box(7.4,1.4,9.2,14,4.6)+line('M8.1 6.4h2.3m-2.3 3h2.3m3.2-3H16m-2.4 3H16',1.6,tint)],
+ flashcards:['jade',
+  group(-13,box(2.7,3,16.8,16.4,2.6,tint))+group(8,box(5.6,5.9,16,15.6,2.7)
+  +line('M9.7 17.6 13.6 10l3.8 7.6m-6.3-2.3h5',1.9,paper))],
+ course:['tide',
+  box(1.4,2.8,21.2,15.4,3.2)+box(3.5,4.9,17,11.2,1.7,tint)+shape('M9.4 7.2q0-1 .9-.6l6 3.2q.9.6 0 1.3l-6 3.3q-.9.4-.9-.6z',deep)
+  +line('M12 18v2.7m-4.5.5h9',2.25,deep)],
+ checklist:['sage',
+  box(3.5,3.1,17,19.2,2.8,tint)+box(5.3,5.1,13.4,15.3,1.6,paper)+box(8,1.4,8,5,1.8,deep)
+  +line('m7.7 10 1.1 1.4 2.3-2.9m-3.4 7.3 1.1 1.4 2.3-2.9',1.65)
+  +line('M13.4 10h2.9m-2.9 5.8h2.9',1.6,deep)],
+ graduation:['iris',
+  shape('M5.1 10h13.8v7.1q-7 5.5-13.8 0z',deep)+shape('M1.6 8q-1.5-.8 0-1.5l9.2-4q1.2-.6 2.4 0l9.2 4q1.5.7 0 1.5l-9.2 4.2q-1.2.5-2.4 0z')
+  +line('m12 7.2 9 3.5v5.1',1.75,'#efaf38')+box(19.6,14.3,3,5.4,1.45,'#efaf38')],
+ deskLamp:['gold',
+  line('M6.3 21 3 11.8l7.2-5.3',2.45,deep)+dot(3.1,11.8,2.2,tint)+box(1.9,19.7,11.8,3,1.5)
+  +dot(17.6,12.7,3.4,tint)+shape('M8.4 7.2Q9.2 1 15 2.3q3 .5 7.6 6.2L11.4 15z')
+  +line('m11.9 14.6 10.1-6',2,deep)],
+ // Daily life and goals
+ cook:['peach',
+  line('M3.7 11.7H1.5m18.8 0h2.2M10 3.6h4',2.45,deep)
+  +shape('M3.1 10.5h17.8v6.3q0 4.7-4.8 4.7H7.9q-4.8 0-4.8-4.7z')
+  +shape('M2.1 8.9q1.5-4.2 9.9-4.2t9.9 4.2z',tint)+box(2,8.1,20,2,1,deep)
+  +line('M6.1 13v2.7q0 2.4 2.3 2.4',1.75,tint)],
+ receipt:['tide',
+  shape('M4 3.1Q4 .9 6.2 1.4H18q2 0 2 2v18.9L17.3 20l-2.7 2.3L12 20l-2.6 2.3L6.7 20 4 22.3z',tint)
+  +line('m8.6 5.6 3.4 4.5 3.4-4.5m-6.8 4.6h6.8m-6.8 3h6.8M12 10v6.8',1.85,deep)],
+ flag:['rose',
+  shape('M5 3.6C13-1 13 7.4 22 3v10c-9 4.4-9-4-17 .6z')+shape('M13.6 4.2Q18 5.5 22 3v10q-4.8 2.4-8.4.9z',tint)
+  +line('M5 2.6v18.7m-2.6.2h6.9',2.35,deep)],
+ trophy:['gold',
+  line('M6.5 6H2.2q.2 7.6 7.3 7.7M17.5 6h4.3q-.2 7.6-7.3 7.7',2.3)
+  +box(10.3,14.1,3.4,6,1)+box(6.2,19,11.6,3,1.5,deep)
+  +shape('M5 4q0-1.6 1.6-1.6h10.8Q19 2.4 19 4q0 12.6-7 12.6T5 4',tint)
+  +shape('M12 2.4h5.4Q19 2.4 19 4q0 12.6-7 12.6z')+twinkle(12,9,.93,paper)],
+ chart:['jade',
+  box(2.3,14.9,4.8,6.9,1.4,tint)+box(9.6,12.3,4.8,9.5,1.4)+box(16.9,9.2,4.8,12.6,1.4,deep)
+  +line('m3 11.3 5-5 4.1 2.2 7.4-6m-5.1 0h5.1v4.4',2.1)],
+ bulb:['gold',
+  box(8.7,15,6.6,6.9,2.2,deep)+shape('M8.5 17c0-3.3-4.6-4.4-4.6-9a8.2 7 0 0 1 16.3 0c0 4.6-4.7 5.7-4.7 9z',tint)
+  +line('M12 16.1v-5.5L9.4 8m2.6 2.6L14.6 8',1.95)+line('M8.5 16.9h7',2.4)],
+ // Hobbies and outings
+ film:['slate',
+  box(2,7.6,20,13.8,2.2)+box(2,7.7,20,3.2,.6,deep)+shape('m10 12.2 5.1 3.8-5.1 3.3z',paper)
+  +'<g transform="rotate(-12 2 7.5)">'+box(2,3.5,20,4.1,1.3,deep)
+  +shape('M4 3.5h3l2 4.1H6zm6 0h3l2 4.1h-3zm6 0h3l2 4.1h-3z',tint)+'</g>'],
+ guitar:['cocoa',group(39,
+  box(10.5,3,3,11,1,deep)+box(9.8,.1,4.4,5.2,1.3)+shape('M12 9c-4.3-2.6-6.3.3-5.3 3.3q.5 1.5-1 2.5C1.1 20 6.4 24 12 24s10.9-4 6.3-9.2q-1.5-1-1-2.5C18.3 9.3 16.3 6.4 12 9',tint)
+  +dot(12,14.3,3.1)+dot(12,14.3,2.1,deep)+line('M9.9 19.5h4.2',2,deep))],
+ gamepad:['iris',
+  shape('M7.2 5.1q4.8 1.1 9.6 0 3.9-.2 5.2 6l1 5.3c.7 4.4-3.1 5.8-5.6 2.4L15.1 16H8.9l-2.3 2.8c-2.5 3.4-6.3 2-5.6-2.4l1-5.3q1.3-6.2 5.2-6')
+  +line('M5 10.8h4.6M7.3 8.5v4.6',1.95,paper)+dot(15.2,11.6,1.4,tint)+dot(18.2,9.5,1.4,paper)],
+ flower:['rose',
+  line('M12 11v10',2,'#20765d')+shape('M12 21.6q-7 .2-8.2-6.1 6-.4 8.2 6.1m0 0q.4-6 7.8-6.6-.7 5.9-7.8 6.6','#5bae7e')
+  +[0,72,144,216,288].map(angle=>'<g transform="rotate('+angle+' 12 8.3)">'+dot(12,4.4,3.6)+'</g>').join('')
+  +dot(12,8.3,3.05,'#ffda78')],
+ tent:['sage',
+  line('m14.2 2-12 17.8M9.8 2l12 17.8',2.15,deep)
+  +shape('M12 4.8 22.9 21H1.1z')+shape('M12 4.8 1.1 21H12z',tint)+shape('M12 12.6 17 21H7z',deep)],
+ plane:['tide',group(38,
+  shape('M10 4q.1-4.8 2-4.8 1.9 0 2 4.8v3.1l8.8 5.3q.9.6.8 2.2l-9.7-2.4-.4 6.5 3.2 2.5v2L12 22l-4.7 1.2v-2l3.2-2.5-.4-6.5-9.7 2.4q-.1-1.6.8-2.2L10 7.1z')
+  +shape('M12-.8q1.9 0 2 4.8v3.1l8.8 5.3q.9.6.8 2.2l-9.7-2.4-.4 6.5 3.2 2.5v2L12 22z',tint))],
+ ticket:['peach',group(-35,
+  shape('M.6 6.3q0-1.6 1.7-1.6h19.4q1.7 0 1.7 1.6v3.3a2.4 2.4 0 0 0 0 4.8v3.3q0 1.6-1.7 1.6H2.3q-1.7 0-1.7-1.6v-3.3a2.4 2.4 0 0 0 0-4.8z')
+  +shape('m9.7 7.1 1.5 3.1 3.4.5-2.4 2.5.6 3.5-3.1-1.6-3.1 1.6.6-3.5-2.4-2.5 3.4-.5z',paper)
+  +line('M17.4 5.3v13.4',2.1,tint))],
+ puzzle:['plum',
+  shape('M3 8q0-2 2-2h4a3.4 3.4 0 1 1 6 0h3q2 0 2 2v2.7a3.4 3.4 0 1 0 0 6V20q0 2-2 2h-4a3.4 3.4 0 1 0-6 0H5q-2 0-2-2z')
+  +line('M6.5 13v-2.2q0-1.5 1.3-1.5h1.4',1.9,tint)],
  // Cleaning
  mop:['tide',group(18,line('M12 2v12',2.25,deep)+box(10.4,1,3.2,5,1.6)+box(3,16,18,4.6,1.8,tint)+line('M4 19v1.2m4-1.2v1.2m4-1.2v1.2m4-1.2v1.2m4-1.2v1.2',1.7,tint)+box(3,14,18,3.6,1.7)+box(8.6,12.1,6.8,4.1,1.7))],
  spray:['jade',line('M14 5.2q.6 3.1 2.8 4.2',1.7,deep)+box(5.2,2.1,11.6,3.7,1.1,deep)+box(8,4.1,5,5.1,1)+shape('M7.7 8.3h5.4q.5 2.6 3.1 5.2 1 1.1 1 3.4V20a2.4 2.4 0 0 1-2.4 2.3H6A2.4 2.4 0 0 1 3.6 20v-3.1q0-2.1 1.5-3.9 2.1-2.6 2.6-4.7',tint)+shape('M3.6 16q3.2-2.2 6.7-.6t6.9-.4v5a2.4 2.4 0 0 1-2.4 2.3H6A2.4 2.4 0 0 1 3.6 20z')+dot(19.5,4,1)+dot(22,1.9,.85,tint)+dot(22,6.3,.85,tint)],

@@ -1,5 +1,5 @@
 import {ACTIVITY_ICONS,ACTIVITY_ICON_GROUPS,suggestActivityIcon} from './activity-icons.js';
-import {iconChoices,showIconGroup} from './icons.js';
+import {iconChoices,bindIconSuggestions} from './icons.js';
 import {dateField} from './date-picker.js';
 import {
  activityById,createActivity,editActivity,saveActivityDate,removeActivityDate,deleteActivity,
@@ -22,27 +22,6 @@ function latestMissingDay(dates,yesterday){
   if(date===day)day=shiftDate(day,-1);
  }
  return day;
-}
-
-function initActivityIcons(form,editing){
- let manual=editing;
- const caption=form.querySelector('.activity-icon-name');
- form.addEventListener('click',e=>{
-  // Clicking the current suggestion also counts as an explicit choice.
-  if(e.target.name==='icon')manual=true;
- });
- form.addEventListener('change',e=>{
-  if(e.target.name==='icon')caption.textContent=ACTIVITY_ICONS[e.target.value];
- });
- form.elements.name.addEventListener('input',e=>{
-  if(manual)return;
-  const next=suggestActivityIcon(e.target.value);
-  const radio=form.querySelector(`input[name="icon"][value="${next}"]`);
-  if(radio.checked)return;
-  radio.checked=true;
-  showIconGroup(form,radio.closest('[data-icon-group]').dataset.iconGroup);
-  radio.dispatchEvent(new Event('change',{bubbles:true}));
- });
 }
 
 export function createActivityUI({getState,commit,modal,close,toast,esc,icon,empty,addAction}){
@@ -73,14 +52,14 @@ export function createActivityUI({getState,commit,modal,close,toast,esc,icon,emp
    <label for="activity-name">事项名称</label>
    <input id="activity-name" name="name" maxlength="60" autocomplete="off" required placeholder="例如，换被套" value="${esc(item?.name||'')}">
    ${item?'':dateInput('上次做的日期',today(),today())}
-   <details class="activity-art"><summary>事项图标<span id="selected-icon">${icon(selected)}</span><span class="activity-icon-name">${ACTIVITY_ICONS[selected]}</span></summary>
-    <fieldset aria-label="事项图标">${iconChoices(selected,ACTIVITY_ICON_GROUPS,ACTIVITY_ICONS,{captions:true})}</fieldset>
+   <details class="activity-art"><summary>事项图标<span id="selected-icon">${icon(selected)}</span><span class="activity-icon-name" data-icon-name>${ACTIVITY_ICONS[selected]}</span></summary>
+    <fieldset aria-label="事项图标">${iconChoices(selected,ACTIVITY_ICON_GROUPS,ACTIVITY_ICONS)}</fieldset>
    </details>
    <div class="modal-actions">${item?`<button type="button" class="btn danger" data-action="activity-delete" data-id="${id}">删除事项</button>`:''}
     <button type="submit" class="btn">${item?'保存修改':'保存记录'}</button>
    </div>
   </form>`);
-  initActivityIcons(document.querySelector('[data-activity-form="item"]'),!!item);
+  if(!item)bindIconSuggestions(document.querySelector('[data-activity-form="item"]'),suggestActivityIcon);
  }
 
  function dateInput(label,value,max){

@@ -69,3 +69,36 @@ test('deleting pending or legacy hidden rewards removes them permanently without
  assert.equal(s.rewards.some(x=>x.id===claimed.id),true);
  unchanged(s,()=>deleteReward(s,claimed.id));unchanged(s,()=>deleteReward(s,'missing'));validate(s);
 });
+
+test('reward edits preserve a manual icon and redemption snapshots keep their own icon',()=>{
+ const s=funded(),r=saveReward(s,{name:'购物卡',icon:'bag',cost:90});
+ saveReward(s,{name:'50 元购物卡',cost:100},r.id);
+ assert.equal(r.icon,'bag');
+ saveReward(s,{name:r.name,icon:'giftCard',cost:100},r.id);
+ const record=redeem(s,r.id);
+ assert.equal(record.icon,'giftCard');
+ assert.equal(balance(s),900);
+ unchanged(s,()=>saveReward(s,{name:r.name,icon:'film',cost:100},r.id));
+ const other=saveReward(s,{name:r.name,icon:'coupon',cost:200});
+ redeem(s,other.id);
+ assert.deepEqual(s.redemptions.map(x=>x.icon),['giftCard','coupon']);
+ assert.equal(balance(s),700);
+ assert.deepEqual(upgrade(JSON.parse(JSON.stringify(s))),s);
+});
+
+test('unrecognised reward and redemption icons are rejected without spending points',()=>{
+ const s=funded(),r=s.rewards[0];
+ for(const icon of ['__proto__','unknown','leaf','',null,42,['giftCard']]){
+  const fields={name:'购物卡',cost:5,icon};
+  unchanged(s,()=>saveReward(s,fields));
+  unchanged(s,()=>saveReward(s,fields,r.id));
+  const bad=structuredClone(s);
+  const record=redeem(bad,r.id);
+  record.icon=icon;
+  assert.throws(()=>upgrade(bad),/兑换记录/);
+  delete record.icon;
+  bad.rewards[0].icon=icon;
+  assert.throws(()=>upgrade(bad),/奖励设置/);
+ }
+ assert.equal(balance(s),1000);
+});
