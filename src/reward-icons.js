@@ -14,7 +14,7 @@ const sections=[
  }},
  {name:'娱乐',icons:{
   film:'电影',ticket:'演出',museum:'看展',mic:'唱歌',ferrisWheel:'乐园',
-  gamepad:'游戏',dice:'桌游',puzzle:'拼图',claw:'抓娃娃',escape:'密室',
+  gamepad:'游戏',dice:'桌游',liveStream:'直播',podcast:'播客',escape:'密室',
   music:'音乐',vinyl:'专辑',merch:'周边',book:'书籍',webNovel:'网文',
   camera:'摄影',palette:'绘画',plane:'旅行',taxi:'打车',pillow:'睡懒觉'
  }}
@@ -27,7 +27,7 @@ export const STORED_REWARD_ICONS={
  ...REWARD_ICONS,
  mountain:'徒步',tent:'露营',bike:'骑行',car:'自驾',swim:'游泳',globe:'探索',
  scissors:'理发',nail:'美甲',bath:'泡澡',sofa:'追剧',
- beach:'度假',hotel:'酒店',calm:'放空'
+ beach:'度假',hotel:'酒店',calm:'放空',puzzle:'拼图',claw:'抓娃娃'
 };
 
 // Match vouchers before their products, then specific items before broad categories.
@@ -37,9 +37,10 @@ const hints=[
  // Gear is a purchase. Hiking, camping and the other activities earn points.
  ['outdoorGear',/^户外$|(?:户外|登山|徒步|露营|骑行|越野)(?:装备|用品|背包|包|鞋|服|裤|杖)|冲锋衣|冲锋裤|登山扣|速干衣|抓绒衣|防潮垫|睡袋|帐篷|头灯|露营灯|天幕/],
  ['taxi',/打(?:个|一次|辆|一辆)?车|叫(?:个|辆|一辆)?车|网约车|出租车|滴滴|打的回家|taxi/i],
+ ['liveStream',/直播|live[ -]?stream(?:ing)?\b/i],['podcast',/播客|小宇宙|podcasts?\b/i],
  ['webNovel',/网文|网络小说|在线小说|追更|书币|订阅章节|解锁(?:付费|新|最新|\d+个?)?章节|付费章节|看(?:会儿?|一会儿?)?小说/],
  ['merch',/周边(?!游|旅)|谷子|徽章|立牌|小卡|应援棒/],['blindBox',/盲盒|扭蛋/],
- ['claw',/抓娃娃|夹娃娃|娃娃机/],['teddy',/玩偶|毛绒|娃娃|公仔|手办/],
+ ['teddy',/玩偶|毛绒|(?:^|[^抓夹])娃娃(?!机)|公仔|手办/],
  ['shirt',/衣服|衣物|衬衫|外套|裙子|卫衣|裤子|毛衣/],['sneaker',/鞋/],
  ['handbag',/包包|手提包|挎包|背包|买包|新包|皮包/],['jewel',/首饰|饰品|项链|手链|耳环|耳钉|戒指|珠宝/],
  ['watch',/手表|腕表|apple\s*watch/i],['perfume',/香水|香氛|香薰/],
@@ -57,7 +58,7 @@ const hints=[
  ['pizza',/披萨|比萨/],['ramen',/拉面|面馆|豚骨面/],['meal',/大餐|探店|聚餐|自助餐|西餐/],
  ['museum',/看展|观展|展览|画展|美术馆|博物馆|特展/],['mic',/唱歌|唱k|ktv|卡拉ok/i],
  ['ferrisWheel',/乐园|游乐场|摩天轮|迪士尼|环球影城/],['dice',/桌游|剧本杀|棋牌/],
- ['escape',/密室/],['puzzle',/拼图/],['vinyl',/专辑|唱片|黑胶/],
+ ['escape',/密室/],['vinyl',/专辑|唱片|黑胶/],
  ['film',/电影|影院/],['gamepad',/游戏|主机|手柄/],['ticket',/演出|演唱会|音乐会(?!员)|音乐节|话剧|音乐剧|脱口秀|门票/],
  ['music',/音乐/],['book',/书籍|本书|买书|书店|小说|漫画/],
  ['camera',/相机|摄影|拍照/],['palette',/画画|绘画/],

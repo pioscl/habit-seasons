@@ -12,6 +12,8 @@ export const UI_ICON_PATHS={
  plus:'<path d="M12 4.4v15.2M4.4 12h15.2"/>',
  check:'<path d="m4.8 12.6 4.5 4.5 9.9-10.2"/>',
  close:'<path d="m5.7 5.7 12.6 12.6m0-12.6L5.7 18.3"/>',
+ repeat:'<path d="M12 12C9.6 8.7 8.2 7 6 7a5 5 0 0 0 0 10c2.2 0 3.6-1.7 6-5s3.8-5 6-5a5 5 0 0 1 0 10c-2.2 0-3.6-1.7-6-5Z" stroke-width="2.35"/>',
+ once:'<circle cx="12" cy="12" r="9.4" stroke-width="2"/><path d="m10 9 2.6-1.7v9.3" stroke-width="2.25"/>',
  coin:'<g stroke="none"><circle cx="12" cy="12" r="10.35" fill="#f9d781"/><circle cx="12" cy="12" r="8.4" fill="#e9a52d"/><path d="M12 4.7c1.2 4.7 2.6 6.1 7 7.3-4.4 1.2-5.8 2.6-7 7.3-1.2-4.7-2.6-6.1-7-7.3 4.4-1.2 5.8-2.6 7-7.3" fill="#fff8db"/></g>',
  edit:'<path d="m14.9 5.3 3.8 3.8M4.6 15.5 16.7 3.4a2.7 2.7 0 0 1 3.9 3.9L8.5 19.4 3 21z"/>',
  arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',

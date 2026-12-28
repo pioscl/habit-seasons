@@ -191,9 +191,11 @@ const rewardIcon=r=>`<span class="habit-icon">${icon(rewardIconKey(r))}</span>`;
 const hiddenReward=r=>r.archived&&!rewardExhausted(state,r);
 function rewardRow(r,points){
  const short=r.cost-points;
+ const once=isOneTimeReward(r);
  return `<li class="habit-row"><div class="row-open">${rewardIcon(r)}
- <span class="copy"><strong>${esc(r.name)}</strong><small>${r.cost.toLocaleString()} 积分 · ${isOneTimeReward(r)?'一次性':'可重复'}</small></span></div>
- ${short>0?`<span class="sub">还差 ${short.toLocaleString()} 分</span>`:`<button class="text-btn" data-action="redeem" data-id="${r.id}">兑换</button>`}
+ <span class="copy"><strong>${esc(r.name)}</strong>
+ <small class="reward-price"><span>${r.cost.toLocaleString()} 分</span>${once?'<span class="reward-once">仅一次</span>':'<span class="reward-repeat-label">可重复兑换</span>'}</small></span></div>
+ ${short>0?`<span class="sub">还差 ${short.toLocaleString()} 分</span>`:`<button class="text-btn" data-action="redeem" data-id="${r.id}" aria-label="兑换${esc(r.name)}">兑换</button>`}
  <button class="small-icon" data-action="edit-reward" data-id="${r.id}" aria-label="编辑${esc(r.name)}" title="编辑奖励">${icon('edit')}</button></li>`;
 }
 function redemptionRow(record){
@@ -412,8 +414,8 @@ function rewardForm(id){
  if(!r)throw new Error('奖励不存在。');
  const used=id&&rewardRedeemed(state,id);
  if(used&&isOneTimeReward(r))throw new Error('已兑换的一次性奖励不能修改。');
- const mode=used?'<p class="form-note">可重复兑换。修改只影响之后的兑换。</p>':
-  choiceField('redemptionMode','兑换方式',[['repeat','可重复兑换'],['once','仅限一次']],isOneTimeReward(r)?'once':'repeat','segmented');
+ const mode=used?`<p class="form-note">${icon('repeat')} 可重复兑换。修改只影响之后的兑换。</p>`:
+  choiceField('redemptionMode','兑换方式',[['repeat',icon('repeat')+'可重复'],['once',icon('once')+'仅一次']],isOneTimeReward(r)?'once':'repeat','segmented');
  const manage=used?`<button type="button" class="btn secondary" data-action="archive-reward" data-id="${id}">收起奖励</button>`:
   `<button type="button" class="btn danger" data-action="delete-reward" data-id="${id}">删除奖励</button>`;
  modal(id?'编辑奖励':'新建奖励',`<form id="reward-form" data-id="${id||''}">
@@ -435,8 +437,9 @@ function rewardForm(id){
 function confirmRedemption(id){
  const r=state.rewards.find(r=>r.id===id);
  if(!rewardAvailable(state,r))throw new Error('这个奖励已不可兑换。');
- const note=isOneTimeReward(r)?'这是一次性奖励，兑换后仅保留记录。':'此奖励可重复兑换。';
- confirm('兑换这个奖励？',`「${esc(r.name)}」扣除 ${r.cost.toLocaleString()} 分，兑换后剩余 ${(balance(state)-r.cost).toLocaleString()} 分。${note}`,'confirm-redeem',id,'确认兑换');
+ const once=isOneTimeReward(r);
+ const note=once?'一次性奖励，兑换后仅保留记录':'可重复兑换';
+ confirm(`兑换「${r.name}」？`,`扣除 ${r.cost.toLocaleString()} 分，剩余 ${(balance(state)-r.cost).toLocaleString()} 分。<span class="reward-note">${icon(once?'once':'repeat')}${note}</span>`,'confirm-redeem',id,'确认兑换');
 }
 function redeemConfirmed(id){
  // Consume the confirmation even if another tab changed the price or balance.
