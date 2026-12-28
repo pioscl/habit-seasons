@@ -83,5 +83,45 @@ test('habit, goal and reward icon pickers',async t=>{
   assert.equal(state().rewards.at(-1).icon,'cake');
   act('edit-reward');type('看一场电影');
   selected('film','电影','娱乐');
+  act('close');
+ });
+
+ await t.test('new rewards suggest specific purchases and treats, and changing tabs preserves a manual choice',()=>{
+  act('edit-reward');
+  assert.equal(document.querySelectorAll('#reward-form .icon-picker label').length,60);
+  assert.equal(document.querySelector('[name="icon"][value="mountain"]'),null);
+  type('徒步');selected('present','礼盒','购物');
+  type('下班打车回家');selected('taxi','打车','娱乐');
+  type('买一个登山包');selected('outdoorGear','户外装备','购物');
+  type('登山');selected('present','礼盒','购物');
+  type('演唱会周边');selected('merch','周边','娱乐');
+  type('充值书币');selected('webNovel','网文','娱乐');
+  type('酒店');selected('present','礼盒','购物');
+  type('周末吃烤鱼');selected('grilledFish','烤鱼','美食');
+  type('开一个盲盒');selected('blindBox','盲盒','购物');
+  type('美术馆看展');selected('museum','看展','娱乐');
+  pick('dice');type('电影票');selected('dice','桌游','娱乐');
+  tab('美食');submit();
+  assert.equal(state().rewards.at(-1).icon,'dice');
+ });
+
+ await t.test('an older icon is visible in the edit summary but absent from the choices',()=>{
+  const before=state();
+  before.rewards[0].icon='tent';
+  const raw=JSON.stringify(before);
+  localStorage.setItem(LOCAL_DATA_KEY,raw);
+  window.dispatchEvent(new window.StorageEvent('storage',{key:LOCAL_DATA_KEY,newValue:raw}));
+  const edit=()=>get('.small-icon[data-action="edit-reward"]').click();
+  edit();
+  assert.equal(get('[data-icon-name]').textContent,'露营');
+  assert.equal(get('.icon-categories [aria-pressed=true]').textContent,'购物');
+  assert.equal(document.querySelector('.icon-picker input[value="tent"]'),null);
+  type('改名');submit();
+  assert.equal(get('#dialog').open,false);
+  assert.equal(state().rewards[0].name,'改名');
+  assert.equal(state().rewards[0].icon,'tent');
+  edit();tab('美食');pick('sushi');submit();
+  assert.equal(state().rewards[0].icon,'sushi');
+  assert.deepEqual(state().redemptions,before.redemptions);
  });
 });

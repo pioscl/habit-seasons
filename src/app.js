@@ -7,7 +7,7 @@ import {cycleCheckInCounts} from './habit-math.js';
 import {deleteCycle,deleteTemplate,habitDeletionImpact} from './model.js';
 import {quickHabitCycles,sundayBackfillSummary} from './today-view.js';
 import {HABIT_ICON_GROUPS} from './habit-icons.js';
-import {REWARD_ICONS,REWARD_ICON_GROUPS,suggestRewardIcon,rewardIconKey} from './reward-icons.js';
+import {STORED_REWARD_ICONS,REWARD_ICON_GROUPS,suggestRewardIcon,rewardIconKey} from './reward-icons.js';
 import {renderIcon,iconChoices,showIconGroup,bindIconSuggestions} from './icons.js';
 import {HABIT_ICONS,upgrade,canBackfill,backfillCheckIn,weekStart,weekProgress,todayPlan,dayPlanSummary,today,parseDate,shiftDate,monthEnd,daysBetween,expected,scheduled,balance,earnedPoints,initialState,validate,uid,startCycle,checkIn,undoCheckIn,finishCycle,redeem,isOneTimeReward,rewardAvailable,rewardRedeemed,rewardExhausted,saveReward,archiveReward,deleteReward,dateValid,frequencyValid,requiredCheckins,cycleOutcome,checkInReward,undoCheckInCost,weeklyAwards,cyclePoints} from './model.js';
 export const icon=renderIcon;
@@ -419,10 +419,13 @@ function rewardForm(id){
  modal(id?'编辑奖励':'新建奖励',`<form id="reward-form" data-id="${id||''}">
   <label for="name">奖励名称</label>
   <input id="name" name="name" required maxlength="60" placeholder="例如，100 元购物卡" value="${esc(r.name)}">
-  ${iconPicker(rewardIconKey(r),'奖励图标',REWARD_ICON_GROUPS,REWARD_ICONS)}
-  <label for="cost">兑换所需积分</label>
-  <input type="number" id="cost" name="cost" inputmode="numeric" min="1" max="1000000" required value="${r.cost}">
-  ${mode}
+  ${iconPicker(rewardIconKey(r),'奖励图标',REWARD_ICON_GROUPS,STORED_REWARD_ICONS)}
+  <div class="field-row reward-terms">
+   <div><label for="cost">兑换所需积分</label>
+    <input type="number" id="cost" name="cost" inputmode="numeric" min="1" max="1000000" required value="${r.cost}">
+   </div>
+   ${mode}
+  </div>
   <div class="modal-actions">${id?manage:''}
    <button class="btn" type="submit">${id?'保存奖励':'创建奖励'}</button>
   </div>

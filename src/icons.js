@@ -34,10 +34,13 @@ export function renderIcon(name){
 }
 
 export function iconChoices(selected,groups,labels){
- const active=groups.findIndex(group=>group.icons.includes(selected));
+ const index=groups.findIndex(group=>group.icons.includes(selected));
+ const active=Math.max(index,0);
+ // A retired icon stays selected only for this edit. Picking any visible radio replaces it.
+ const retained=index<0&&Object.hasOwn(labels,selected)?`<input hidden type="radio" name="icon" value="${selected}" checked>`:'';
  const option=key=>`<label><input type="radio" name="icon" value="${key}" aria-label="${labels[key]}" ${selected===key?'checked':''} required>
   <span>${renderIcon(key)}${labels[key]}</span></label>`;
- return `<div class="icon-categories" role="group" aria-label="图标分类">${groups.map(({name},i)=>
+ return `${retained}<div class="icon-categories" role="group" aria-label="图标分类">${groups.map(({name},i)=>
   `<button type="button" data-action="icon-category" data-id="${i}" aria-pressed="${i===active}">${name}</button>`).join('')}</div>
   ${groups.map(({icons},i)=>`<div class="icon-picker" data-icon-group="${i}" ${i===active?'':'hidden'}>${icons.map(option).join('')}</div>`).join('')}`;
 }
