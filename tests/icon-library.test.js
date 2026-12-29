@@ -44,8 +44,8 @@ test('all selectable icons survive template, cycle, goal and reward backups',()=
 test('cards take precedence over products and legacy rendering does not modify data',()=>{
  for(const [name,icon] of Object.entries({
   '100 元购物卡':'giftCard','游戏礼品卡':'giftCard','京东 E 卡':'giftCard','咖啡储值卡':'giftCard',
-  '咖啡代金券':'coupon','咖啡':'coffee','看一场电影':'film','音乐会门票':'ticket','周末泡温泉':'present','新奖励':'present',
-  '周末去吃烤鱼':'grilledFish','烧烤代金券':'coupon','抽一个盲盒':'blindBox','买张黑胶唱片':'vinyl',
+  '咖啡代金券':'coffee','咖啡':'coffee','看一场电影':'film','音乐会门票':'ticket','周末泡温泉':'present','新奖励':'present',
+  '周末去吃烤鱼':'grilledFish','烧烤代金券':'skewer','抽一个盲盒':'blindBox','买张黑胶唱片':'vinyl',
   '买美术馆门票':'museum','玩一局桌游':'dice','去游乐园抓娃娃':'ferrisWheel','音乐剧门票':'ticket',
   '续费音乐会员':'music','城市周边游':'plane','买演唱会周边':'merch'
  })){
@@ -55,6 +55,20 @@ test('cards take precedence over products and legacy rendering does not modify d
   assert.deepEqual(legacy,{name});
  }
  assert.equal(rewardIconKey({name:'购物卡',icon:'bag'}),'bag');
+});
+
+test('skip passes and furnishings replace coupons and shopping bags in the picker',()=>{
+ const shopping=REWARD_ICON_GROUPS.find(g=>g.name==='购物').icons;
+ assert.deepEqual(shopping.slice(0,5).map(key=>REWARD_ICONS[key]),['礼盒','购物卡','豁免卡','零花钱','家居']);
+ for(const key of ['coupon','bag']){
+  assert.ok(!Object.hasOwn(REWARD_ICONS,key));
+  assert.equal(rewardIconKey({name:'豁免卡',icon:key}),key);
+ }
+ for(const [name,expected] of Object.entries({
+  '免一次打卡':'skipPass','跳过一次打卡':'skipPass','游泳打卡豁免卡':'skipPass','免打卡一天':'skipPass',
+  '换一套床品':'homeGoods','买点小家具':'homeGoods','宜家床头柜':'homeGoods','无印良品被套':'homeGoods',
+  'MUJI 枕套':'homeGoods','家居购物卡':'giftCard','宜家收纳盒':'smallGoods','优惠券':'present','购物袋':'present'
+ }))assert.equal(suggestRewardIcon(name),expected,name);
 });
 
 test('small goods replace cosmetics in shopping and store names defer to specific rewards',()=>{
@@ -77,14 +91,14 @@ test('podcasts and live streams replace claw games and puzzles in rewards only',
  assert.equal(HABIT_ICONS.puzzle,'拼图');
  for(const [name,expected] of Object.entries({
   '听一期播客':'podcast','小宇宙会员':'podcast','Apple Podcasts':'podcast','看游戏直播':'liveStream',
-  '演唱会直播':'liveStream','Live Stream':'liveStream','直播间购物卡':'giftCard','播客优惠券':'coupon',
+  '演唱会直播':'liveStream','Live Stream':'liveStream','直播间购物卡':'giftCard','播客优惠券':'podcast',
   '拼图':'present','抓娃娃':'present','夹娃娃':'present','娃娃机':'present','买个娃娃':'teddy'
  }))assert.equal(suggestRewardIcon(name),expected,name);
 });
 
 test('rides, outdoor gear and web fiction have their own suggestions',()=>{
  for(const [text,key] of Object.entries({
-  '下班打车回家':'taxi','叫辆车':'taxi','打个车':'taxi','约一辆网约车':'taxi','打车优惠券':'coupon',
+  '下班打车回家':'taxi','叫辆车':'taxi','打个车':'taxi','约一辆网约车':'taxi','打车优惠券':'taxi',
   '一件冲锋衣':'outdoorGear','买个登山包':'outdoorGear','新徒步鞋':'outdoorGear','登山杖':'outdoorGear',
   '露营装备':'outdoorGear','户外用品':'outdoorGear','买睡袋':'outdoorGear','户外装备购物卡':'giftCard',
   '买双新鞋':'sneaker','日常背包':'handbag','户外徒步':'present','野餐':'present','去公园':'present',

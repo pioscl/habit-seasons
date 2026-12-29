@@ -1,7 +1,7 @@
 // Keep common vouchers first. Each category is four rows on a phone.
 const sections=[
  {name:'购物',icons:{
-  present:'礼盒',giftCard:'购物卡',coupon:'优惠券',wallet:'零花钱',bag:'购物袋',
+  present:'礼盒',giftCard:'购物卡',skipPass:'豁免卡',wallet:'零花钱',homeGoods:'家居',
   shirt:'衣服',sneaker:'鞋子',handbag:'包包',jewel:'首饰',watch:'手表',
   perfume:'香水',skincare:'护肤',smallGoods:'小物件',flower:'鲜花',stationery:'文具',
   headphones:'耳机',phone:'数码',outdoorGear:'户外装备',blindBox:'盲盒',teddy:'玩偶'
@@ -27,13 +27,15 @@ export const STORED_REWARD_ICONS={
  ...REWARD_ICONS,
  mountain:'徒步',tent:'露营',bike:'骑行',car:'自驾',swim:'游泳',globe:'探索',
  scissors:'理发',nail:'美甲',bath:'泡澡',sofa:'追剧',
- beach:'度假',hotel:'酒店',calm:'放空',puzzle:'拼图',claw:'抓娃娃',lipstick:'彩妆'
+ beach:'度假',hotel:'酒店',calm:'放空',puzzle:'拼图',claw:'抓娃娃',lipstick:'彩妆',
+ coupon:'优惠券',bag:'购物袋'
 };
 
-// Match vouchers before their products, then specific items before broad categories.
+// Match cards before their products, then specific items before broad categories.
 const hints=[
+ ['skipPass',/豁免|免打卡|免一次打卡|免签卡|跳过(?:一次)?打卡|跳过卡/],
  ['giftCard',/购物卡|礼品卡|礼物卡|礼金卡|储值卡|充值卡|预付卡|超市卡|京东\s*e\s*卡|天猫超市享淘卡|gift\s*card/i],
- ['coupon',/优惠券|代金券|礼券|兑换券|抵用券/],['wallet',/零花钱|红包/],
+ ['wallet',/零花钱|红包/],
  // Gear is a purchase. Hiking, camping and the other activities earn points.
  ['outdoorGear',/^户外$|(?:户外|登山|徒步|露营|骑行|越野)(?:装备|用品|背包|包|鞋|服|裤|杖)|冲锋衣|冲锋裤|登山扣|速干衣|抓绒衣|防潮垫|睡袋|帐篷|头灯|露营灯|天幕/],
  ['taxi',/打(?:个|一次|辆|一辆)?车|叫(?:个|辆|一辆)?车|网约车|出租车|滴滴|打的回家|taxi/i],
@@ -41,6 +43,7 @@ const hints=[
  ['webNovel',/网文|网络小说|在线小说|追更|书币|订阅章节|解锁(?:付费|新|最新|\d+个?)?章节|付费章节|看(?:会儿?|一会儿?)?小说/],
  ['merch',/周边(?!游|旅)|谷子|徽章|立牌|小卡|应援棒/],['blindBox',/盲盒|扭蛋/],
  ['teddy',/玩偶|毛绒|(?:^|[^抓夹])娃娃(?!机)|公仔|手办/],
+ ['homeGoods',/家居|家具|床品|床上用品|床单|床笠|床垫|被套|被罩|被子|四件套|枕头|枕套|抱枕|靠垫|毯子|毛毯|地毯|窗帘|沙发|床头柜|边几|茶几|边桌|书桌|餐桌|椅子|单人椅|凳子|小凳|书架|置物架|落地灯|台灯/],
  ['shirt',/衣服|衣物|衬衫|外套|裙子|卫衣|裤子|毛衣/],['sneaker',/鞋/],
  ['handbag',/包包|手提包|挎包|背包|买包|新包|皮包/],['jewel',/首饰|饰品|项链|手链|耳环|耳钉|戒指|珠宝/],
  ['watch',/手表|腕表|apple\s*watch/i],['perfume',/香水|香氛|香薰/],
@@ -48,7 +51,6 @@ const hints=[
  ['flower',/鲜花|束花|买花/],['stationery',/文具|钢笔|手帐|手账|胶带|贴纸/],
  ['headphones',/耳机|airpods/i],['phone',/数码|手机|平板|电脑|键盘|鼠标|ipad|iphone/i],
  ['smallGoods',/小物|杂货|日用品|收纳[盒篮筐箱]|杯垫|马克杯|咖啡杯|水杯|杯子|钥匙扣|冰箱贴|挂钩|纸巾盒/],
- ['bag',/购物|逛街/],
  ['iceCream',/冰淇淋|冰激凌|雪糕/],['donut',/甜甜圈|甜圈/],
  ['bread',/面包|可颂|吐司|贝果|牛角包/],['cake',/蛋糕|甜点|甜品|提拉米苏/],
  ['chocolate',/巧克力/],['snack',/零食|薯片|饼干|辣条|糖果|爆米花/],

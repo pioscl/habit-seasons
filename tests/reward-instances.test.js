@@ -143,17 +143,17 @@ test('deleting pending or legacy hidden rewards removes them permanently without
 });
 
 test('one-time reward edits preserve a manual icon and redemption snapshots keep their own icon',()=>{
- const s=funded(),r=saveReward(s,{name:'购物卡',icon:'bag',cost:90,oneTime:true});
+ const s=funded(),r=saveReward(s,{name:'购物卡',icon:'homeGoods',cost:90,oneTime:true});
  saveReward(s,{name:'50 元购物卡',cost:100},r.id);
- assert.equal(r.icon,'bag');
+ assert.equal(r.icon,'homeGoods');
  saveReward(s,{name:r.name,icon:'giftCard',cost:100},r.id);
  const record=redeem(s,r.id);
  assert.equal(record.icon,'giftCard');
  assert.equal(balance(s),900);
  unchanged(s,()=>saveReward(s,{name:r.name,icon:'film',cost:100},r.id));
- const other=saveReward(s,{name:r.name,icon:'coupon',cost:200});
+ const other=saveReward(s,{name:r.name,icon:'skipPass',cost:200});
  redeem(s,other.id);
- assert.deepEqual(s.redemptions.map(x=>x.icon),['giftCard','coupon']);
+ assert.deepEqual(s.redemptions.map(x=>x.icon),['giftCard','skipPass']);
  assert.equal(balance(s),700);
  assert.deepEqual(upgrade(JSON.parse(JSON.stringify(s))),s);
 });
@@ -177,7 +177,7 @@ test('unrecognised reward and redemption icons are rejected without spending poi
 
 test('retired icons remain readable in old backups and can be kept or replaced, never newly assigned',()=>{
  const s=funded();
- const retired=['mountain','tent','bike','car','swim','globe','scissors','nail','bath','sofa','beach','hotel','calm','claw','puzzle','lipstick'];
+ const retired=['mountain','tent','bike','car','swim','globe','scissors','nail','bath','sofa','beach','hotel','calm','claw','puzzle','lipstick','coupon','bag'];
  for(const icon of retired){
   const fields={name:'旧奖励',icon,cost:10};
   unchanged(s,()=>saveReward(s,fields));
