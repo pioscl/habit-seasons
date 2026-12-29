@@ -515,7 +515,11 @@ Object.assign(HABIT_ART,{
  comedy:['peach',box(2,2,20,14,5)+shape('M6 14v8l8-8z')+line('M7 9q5 7 10 0',2,paper)+dot(8,6,1,deep)+dot(16,6,1,deep)],
  filmFest:['slate',dot(10,11,9)+[0,90,180,270].map(a=>'<g transform="rotate('+a+' 10 11)">'+dot(10,6,2.2,paper)+'</g>').join('')+box(9,18,13,2,1)+twinkle(19,6,.9,'#eeb04b')],
  market:['rose',box(3,7,18,14,2,tint)+box(5,11,14,6,1,deep)+[0,1,2,3,4].map(i=>box(2+4*i,3,4,8,1.8,i%2?paper:solid)).join('')],
- shopVisit:['tide',shape('M2 2h13l4 7H1z',tint)+box(3,9,13,10,2)+dot(15,14,6,deep)+dot(15,14,3.6,paper)+line('M19 18l3 4',3,deep)],
+ shopVisit:['jade',
+  box(3,7,18,14.5,2,deep)+box(5,12.5,8,6,1.2,'#ffda88')+box(15,12.5,4,9,1,tint)+
+  shape('M1 8 3.8 3.5Q4.2 2.8 5 2.8H19Q19.8 2.8 20.2 3.5L23 8v.8a2.2 2.2 0 0 1-4.4 0H5.4a2.2 2.2 0 0 1-4.4 0z')+
+  shape('M5.4 8 7 2.8h3.4L9.8 8v.8a2.2 2.2 0 0 1-4.4 0zM14.2 8l-.6-5.2H17L18.6 8v.8a2.2 2.2 0 0 1-4.4 0z','#fff4d8')+
+  dot(12,8.8,2.2)+twinkle(9,15.5,.6,paper)+dot(16.4,17.3,.7,deep)],
  cafeVisit:['cocoa',line('M16 9h3q6 0 1 6l-4 1',2.4,deep)+shape('M2 8h16v5a8 7 0 0 1-16 0z')+line('M7 5l1-3m4 3 1-3M3 21h15',2,tint)],
  crafts:['plum',group(35,box(7,3,10,18,3,tint)+box(4,6,16,12,4)+line('M5 10h14M5 14h14',1.4,paper))+line('M15 17q-1 7 7 3',2,deep)],
  park:['sage',dot(16,8,7)+dot(12,6,4,tint)+line('M17 10v11',2.4,deep)+box(1,10,13,5,1,'#dc984f')+line('M2 17h12M4 17v4m8-4v4',2,'#996144')],
