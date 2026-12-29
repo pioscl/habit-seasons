@@ -3,7 +3,7 @@ const sections=[
  {name:'购物',icons:{
   present:'礼盒',giftCard:'购物卡',coupon:'优惠券',wallet:'零花钱',bag:'购物袋',
   shirt:'衣服',sneaker:'鞋子',handbag:'包包',jewel:'首饰',watch:'手表',
-  perfume:'香水',skincare:'护肤',lipstick:'彩妆',flower:'鲜花',stationery:'文具',
+  perfume:'香水',skincare:'护肤',smallGoods:'小物件',flower:'鲜花',stationery:'文具',
   headphones:'耳机',phone:'数码',outdoorGear:'户外装备',blindBox:'盲盒',teddy:'玩偶'
  }},
  {name:'美食',icons:{
@@ -27,7 +27,7 @@ export const STORED_REWARD_ICONS={
  ...REWARD_ICONS,
  mountain:'徒步',tent:'露营',bike:'骑行',car:'自驾',swim:'游泳',globe:'探索',
  scissors:'理发',nail:'美甲',bath:'泡澡',sofa:'追剧',
- beach:'度假',hotel:'酒店',calm:'放空',puzzle:'拼图',claw:'抓娃娃'
+ beach:'度假',hotel:'酒店',calm:'放空',puzzle:'拼图',claw:'抓娃娃',lipstick:'彩妆'
 };
 
 // Match vouchers before their products, then specific items before broad categories.
@@ -44,9 +44,10 @@ const hints=[
  ['shirt',/衣服|衣物|衬衫|外套|裙子|卫衣|裤子|毛衣/],['sneaker',/鞋/],
  ['handbag',/包包|手提包|挎包|背包|买包|新包|皮包/],['jewel',/首饰|饰品|项链|手链|耳环|耳钉|戒指|珠宝/],
  ['watch',/手表|腕表|apple\s*watch/i],['perfume',/香水|香氛|香薰/],
- ['skincare',/护肤|面膜|面霜|精华液/],['lipstick',/彩妆|口红|唇膏|唇釉|眼影|粉底|化妆品/],
+ ['skincare',/护肤|面膜|面霜|精华液/],
  ['flower',/鲜花|束花|买花/],['stationery',/文具|钢笔|手帐|手账|胶带|贴纸/],
  ['headphones',/耳机|airpods/i],['phone',/数码|手机|平板|电脑|键盘|鼠标|ipad|iphone/i],
+ ['smallGoods',/小物|杂货|日用品|收纳[盒篮筐箱]|杯垫|马克杯|咖啡杯|水杯|杯子|钥匙扣|冰箱贴|挂钩|纸巾盒/],
  ['bag',/购物|逛街/],
  ['iceCream',/冰淇淋|冰激凌|雪糕/],['donut',/甜甜圈|甜圈/],
  ['bread',/面包|可颂|吐司|贝果|牛角包/],['cake',/蛋糕|甜点|甜品|提拉米苏/],
@@ -62,7 +63,9 @@ const hints=[
  ['film',/电影|影院/],['gamepad',/游戏|主机|手柄/],['ticket',/演出|演唱会|音乐会(?!员)|音乐节|话剧|音乐剧|脱口秀|门票/],
  ['music',/音乐/],['book',/书籍|本书|买书|书店|小说|漫画/],
  ['camera',/相机|摄影|拍照/],['palette',/画画|绘画/],
- ['plane',/旅行|旅游|机票|出游|周边游/],['pillow',/懒觉|午睡|睡觉/]
+ ['plane',/旅行|旅游|机票|出游|周边游/],['pillow',/懒觉|午睡|睡觉/],
+ // A store name alone is less specific than an item or voucher.
+ ['smallGoods',/无印良品|名创|宜家|\b(?:muji|miniso|ikea)\b/i]
 ];
 export function suggestRewardIcon(name){
  return hints.find(([,pattern])=>pattern.test(name))?.[0]||'present';

@@ -57,6 +57,19 @@ test('cards take precedence over products and legacy rendering does not modify d
  assert.equal(rewardIconKey({name:'购物卡',icon:'bag'}),'bag');
 });
 
+test('small goods replace cosmetics in shopping and store names defer to specific rewards',()=>{
+ assert.ok(REWARD_ICON_GROUPS.find(g=>g.name==='购物').icons.includes('smallGoods'));
+ assert.equal(REWARD_ICONS.smallGoods,'小物件');
+ assert.ok(!Object.hasOwn(REWARD_ICONS,'lipstick'));
+ assert.equal(rewardIconKey({name:'口红',icon:'lipstick'}),'lipstick');
+ for(const [name,expected] of Object.entries({
+  'muji':'smallGoods','逛无印良品':'smallGoods','名创优品':'smallGoods','名创':'smallGoods',
+  'MINISO':'smallGoods','宜家':'smallGoods','IKEA':'smallGoods','买个收纳盒':'smallGoods',
+  '咖啡杯':'smallGoods','钥匙扣':'smallGoods','MUJI 文具':'stationery','名创盲盒':'blindBox',
+  '宜家购物卡':'giftCard','宜家吃冰淇淋':'iceCream','彩妆':'present','口红':'present'
+ }))assert.equal(suggestRewardIcon(name),expected,name);
+});
+
 test('podcasts and live streams replace claw games and puzzles in rewards only',()=>{
  const entertainment=REWARD_ICON_GROUPS.find(g=>g.name==='娱乐').icons;
  for(const key of ['liveStream','podcast'])assert.ok(entertainment.includes(key));
