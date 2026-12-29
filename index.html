@@ -17,7 +17,13 @@
   </head>
   <body>
     <div class="status-bar-background" aria-hidden="true"></div>
-    <div id="app"></div>
+    <div id="app">
+      <div style="padding:48px 24px;text-align:center;font-family:system-ui">
+        <strong>Habit Seasons</strong>
+        <p>如果一直没有打开，请联网后重试。</p>
+        <a style="color:#07775a" href="./?recover=1">重新加载</a>
+      </div>
+    </div>
     <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
     <div id="toast" role="status" aria-live="polite"></div>
     <script type="module" src="./src/app.js"></script>
