@@ -492,3 +492,23 @@ fieldset legend{margin-top:0}
  .backfill-week{gap:2px}
  .backfill-day strong{font-size:11px}
 }
+
+.modal-head.compact-head{display:grid;grid-template-columns:54px 1fr 54px;text-align:center;padding-block:8px}
+.compact-head h2{font-size:18px}
+.compact-head .close{display:block;text-align:left;margin:0;font-size:15px}
+.compact-head .text-btn{justify-content:flex-end;font-size:15px}
+.title-entry{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:4px 0 12px}
+.title-entry input{flex:1;font-size:18px;font-weight:550;padding:6px;border:0}
+.pick-art{position:relative;width:48px;height:48px;border-radius:12px;background:var(--wash);display:grid;place-items:center}
+.pick-art[aria-expanded=true]{background:var(--soft)}
+.pick-art #selected-icon{margin:0}
+.pick-art #selected-icon svg{width:30px;height:30px}
+.pick-art [data-icon-name],#art-options legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#art-options{margin:8px 0 14px}
+.recent-art{display:flex;overflow-x:auto}
+.recent-art button{min-width:44px;flex:1}
+.recent-art svg{width:24px;height:24px}
+.icon-categories{overflow-x:auto;scrollbar-width:thin}
+#dialog :is(#goal-create-form,#goal-icon-form) .icon-categories{display:grid;grid-template-columns:repeat(4,1fr)}
+#dialog :is(#goal-create-form,#goal-icon-form) .icon-picker{grid-template-columns:repeat(4,minmax(0,1fr))}
+#reward-form .reward-terms{margin-top:16px}

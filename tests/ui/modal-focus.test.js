@@ -25,7 +25,7 @@ test('dialogs initially focus their heading, leaving the close button keyboard a
   assert.equal(document.activeElement,heading);
   const close=dialog.querySelector('.modal-head .close');
   assert.equal(close.tabIndex,0);
-  assert.equal(close.getAttribute('aria-label'),'关闭');
+  assert.equal(close.getAttribute('aria-label'),close.closest('.compact-head')?'取消':'关闭');
   close.focus();
   assert.equal(document.activeElement,close);
  }

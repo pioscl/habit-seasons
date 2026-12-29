@@ -2,7 +2,7 @@ import {populatedState} from './fixtures.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validate,upgrade,balance,today,startCycle,checkIn,undoCheckIn,redeem} from '../src/model.js';
-import {changeGoalMode,setGoalCompleted,createGoal,addGoalProgress,editGoalProgress,changeGoalStatus,changeGoalDeadline,changeGoalIcon,saveGoalMilestone,deleteGoalMilestone,goalProgress,goalEarned,goalPercent,milestoneReached} from '../src/goal-model.js';
+import {deleteGoal,changeGoalMode,setGoalCompleted,createGoal,addGoalProgress,editGoalProgress,changeGoalStatus,changeGoalDeadline,changeGoalIcon,saveGoalMilestone,deleteGoalMilestone,goalProgress,goalEarned,goalPercent,milestoneReached} from '../src/goal-model.js';
 const fields=()=>({title:'LeetCode 100 道',targetValue:100,unit:'题',completionPoints:500,deadline:null,milestones:[{percentage:25,points:50},{percentage:50,points:100},{percentage:80,points:150}]});
 function setup(overrides={}){const s=populatedState(),g=createGoal(s,{...fields(),...overrides});return {s,id:g.id}}
 const goal=(s,id)=>s.goals.find(g=>g.id===id);
@@ -165,4 +165,62 @@ test('legacy targets convert only without progress or milestones',()=>{
   mutate(goal(bad,id));
   assert.throws(()=>validate(bad));
  }
+});
+
+test('local deadline is inclusive, a late crossing never pays, final completion is independent',t=>{
+ const noon=new Date(2027,0,1,12);
+ t.mock.timers.enable({apis:['Date'],now:+noon});
+ const {s,id}=setup({deadline:'2027-01-02',milestones:[
+  {value:10,points:45,deadline:'2026-12-31'},
+  {value:20,points:20,deadline:'2027-01-01'},
+  {value:40,points:30}
+ ]});
+ assert.equal(addGoalProgress(s,id,50).pointsDelta,50);
+ const event=goal(s,id).progressEvents[0].id;
+ t.mock.timers.setTime(+new Date(2027,0,3,12));
+ assert.equal(addGoalProgress(s,id,50).pointsDelta,500);
+ assert.equal(balance(upgrade(JSON.parse(JSON.stringify(s)))),550);
+ const copy=structuredClone(s);
+ copy.goals[0].milestones[0].deadline=null;
+ assert.throws(()=>validate(copy));
+ const {s:other,id:key}=setup({milestones:[{value:10,deadline:'2027-01-01',points:10}]});
+ assert.equal(addGoalProgress(other,key,12).pointsDelta,0);
+ const record=goal(other,key).progressEvents[0].id;
+ assert.equal(editGoalProgress(other,key,record,2).pointsDelta,0);
+ assert.equal(editGoalProgress(other,key,record,11).pointsDelta,0);
+ assert.equal(editGoalProgress(s,id,event,1).pointsDelta,-500);
+ assert.equal(balance(s),50);
+});
+test('rolled back rewards are not reissued when re-crossing after the deadline',t=>{
+ t.mock.timers.enable({apis:['Date'],now:+new Date(2027,0,1,23,59)});
+ const {s,id}=setup({milestones:[{value:0.3,points:25,deadline:'2027-01-01'}]});
+ addGoalProgress(s,id,0.1);addGoalProgress(s,id,0.2);
+ assert.equal(balance(s),25);
+ t.mock.timers.tick(120000);
+ const event=goal(s,id).progressEvents[1].id;
+ assert.equal(editGoalProgress(s,id,event,0.1).pointsDelta,-25);
+ assert.equal(editGoalProgress(s,id,event,0.2).pointsDelta,0);
+ assert.equal(balance(upgrade(JSON.parse(JSON.stringify(s)))),0);
+});
+test('quantity thresholds coexist with legacy percentages and respect the target date',()=>{
+ const {s,id}=setup({targetValue:217,deadline:'2027-01-03'});
+ for(const value of [0,217,218,54.25,0.0000001])unchanged(s,()=>saveGoalMilestone(s,id,{value,points:1}));
+ for(const deadline of ['2027-01-04','bad'])unchanged(s,()=>saveGoalMilestone(s,id,{value:100,points:1,deadline}));
+ saveGoalMilestone(s,id,{value:100,points:1,deadline:'2027-01-03'});
+ unchanged(s,()=>changeGoalDeadline(s,id,'2027-01-02'));
+ unchanged(s,()=>saveGoalMilestone(s,id,{value:100,points:2}));
+ addGoalProgress(s,id,55);
+ assert.equal(balance(s),50);
+ assert.deepEqual(upgrade(JSON.parse(JSON.stringify(s))),s);
+});
+test('permanent deletion retains settled points including spent points across backup round trips',()=>{
+ const {s,id}=setup();
+ addGoalProgress(s,id,100);redeem(s,s.rewards[0].id);
+ const before=balance(s);
+ deleteGoal(s,id);assert.deepEqual(s.goals,[]);assert.equal(balance(s),before);
+ unchanged(s,()=>deleteGoal(s,id));
+ const second=createGoal(s,fields());
+ addGoalProgress(s,second.id,25);changeGoalStatus(s,second.id,'abandoned');deleteGoal(s,second.id);
+ assert.equal(balance(upgrade(JSON.parse(JSON.stringify(s)))),before+50);
+ for(const deletedGoalPoints of [-1,1.5,'50',null])assert.throws(()=>upgrade({...s,deletedGoalPoints}));
 });

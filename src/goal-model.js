@@ -1,7 +1,7 @@
-import {HABIT_ICONS} from './habit-icons.js';
-import {uid,dateValid} from './core.js';
+import {GOAL_ICONS} from './habit-icons.js';
+import {uid,dateValid,today} from './core.js';
 import {balance} from './wallet.js';
-import {SCALE,quantityUnits,goalProgress,goalEarned,milestoneReached} from './goal-math.js';
+import {milestoneValue,milestonePaid,quantityUnits,goalProgress,goalEarned,milestoneReached} from './goal-math.js';
 export {goalProgress,goalEarned,goalPercent,milestoneReached} from './goal-math.js';
 const ensure=(ok,message)=>{if(!ok)throw new Error(message)};
 const idValid=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id);
@@ -9,7 +9,7 @@ const textValid=(text,max)=>typeof text==='string'&&text.trim().length>0&&text.l
 const timeValid=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(value)&&Number.isFinite(Date.parse(value));
 const rewardValid=value=>Number.isSafeInteger(value)&&value>=0&&value<=1000000;
 const positive=value=>quantityUnits(value)!==null&&quantityUnits(value)>0;
-const iconValid=value=>typeof value==='string'&&Object.hasOwn(HABIT_ICONS,value);
+const iconValid=value=>typeof value==='string'&&Object.hasOwn(GOAL_ICONS,value);
 const deadlineValid=value=>value===null||dateValid(value);
 const transitions={active:['paused','abandoned'],paused:['active','abandoned'],abandoned:['active'],completed:[]};
 function now(){return new Date().toISOString()}
@@ -19,9 +19,22 @@ function validList(list,max,message){
  const ids=new Set();for(const item of list){ensure(item&&idValid(item.id)&&!ids.has(item.id),message);ids.add(item.id)}
 }
 function makeMilestone(input){
- ensure(input&&positive(input.percentage)&&input.percentage<100,'里程碑必须大于 0% 且小于 100%，最多 6 位小数。');
- ensure(rewardValid(input.points),'里程碑积分须为 0–1,000,000 的整数。');
- return {id:uid(),percentage:input.percentage,points:input.points,firstReachedAt:null};
+ ensure(input&&rewardValid(input.points),'里程碑积分须为 0–1,000,000 的整数。');
+ const common={id:uid(),points:input.points,firstReachedAt:null};
+ if(input.value!==undefined){
+  ensure(positive(input.value)&&input.percentage===undefined,'请填写有效的里程碑进度。');
+  return {...common,value:input.value,deadline:input.deadline??null,reachedOn:null};
+ }
+ ensure(positive(input.percentage)&&input.percentage<100&&!input.deadline,'里程碑百分比无效。');
+ return {...common,percentage:input.percentage};
+}
+export function deleteGoal(state,id){
+ const index=state.goals.findIndex(g=>g.id===id);
+ ensure(index>=0,'目标不存在。');
+ const retained=(state.deletedGoalPoints??0)+goalEarned(state.goals[index]);
+ ensure(Number.isSafeInteger(retained),'保留积分超出范围。');
+ state.deletedGoalPoints=retained;
+ state.goals.splice(index,1);
 }
 export function createGoal(state,fields){
  ensure(fields&&textValid(fields.title,60),'请填写不超过 60 字的目标标题。');
@@ -46,12 +59,17 @@ function setStatus(goal,status,reason,at){
 function settle(previous,goal,at){
  const current=goalProgress(goal),target=goal.targetValue;
  ensure(Number.isFinite(current)&&current<=target,'进度不能超过目标总量，请减小本次进度。');
- const changes=[];
+ const changes=[],day=today();
  for(const milestone of goal.milestones){
   const old=previous.milestones.find(m=>m.id===milestone.id);
   const wasReached=!!old&&milestoneReached(previous,old),reached=milestoneReached(goal,milestone);
   if(reached&&!milestone.firstReachedAt)milestone.firstReachedAt=at;
-  if(wasReached!==reached)changes.push({milestoneId:milestone.id,percentage:milestone.percentage,points:milestone.points,action:reached?'grant':'revoke'});
+  if(wasReached===reached)continue;
+  const legacy=milestone.value===undefined;
+  if(!legacy)milestone.reachedOn=reached?day:null;
+  const paid=reached?milestonePaid(goal,milestone):milestonePaid(previous,old);
+  const threshold=legacy?{percentage:milestone.percentage}:{value:milestone.value,deadline:milestone.deadline,day:milestone.reachedOn};
+  changes.push({milestoneId:milestone.id,...threshold,points:milestone.points,action:reached?(paid?'grant':'miss'):(paid?'revoke':'reset')});
  }
  const wasComplete=goalProgress(previous)===previous.targetValue,complete=current===target;
  const completion=wasComplete===complete?null:complete?'grant':'revoke';
@@ -134,7 +152,7 @@ export function saveGoalMilestone(state,id,fields,milestoneId=null){
   if(milestoneId){
    const milestone=goal.milestones.find(m=>m.id===milestoneId);ensure(milestone,'里程碑不存在。');
    ensure(!milestone.firstReachedAt,'已达成过的里程碑已锁定，不能修改。');
-   milestone.percentage=candidate.percentage;milestone.points=candidate.points;
+   goal.milestones[goal.milestones.indexOf(milestone)]={...candidate,id:milestone.id};
   }else{ensure(goal.milestones.length<50,'最多设置 50 个里程碑。');goal.milestones.push(candidate)}
  });
 }
@@ -146,6 +164,7 @@ export function deleteGoalMilestone(state,id,milestoneId){
  });
 }
 export function validateGoals(state){
+ ensure(!Object.hasOwn(state,'deletedGoalPoints')||(Number.isSafeInteger(state.deletedGoalPoints)&&state.deletedGoalPoints>=0),'保留积分无效。');
  validList(state.goals,10000,'目标数据无效。');
  for(const goal of state.goals){
   ensure(!Object.hasOwn(goal,'icon')||iconValid(goal.icon),'目标图标无效。');
@@ -165,9 +184,20 @@ export function validateGoals(state){
   if(goal.mode==='once'){
    ensure(!goal.milestones.length&&goal.progressEvents.length<=1&&goal.progressEvents.every(p=>p.value===goal.targetValue&&!p.edits.length),'一次完成目标的记录无效。');
   }
-  const percentages=new Set();
+  const percentages=new Set(),thresholds=new Set(),absolute=new Set();
   for(const milestone of goal.milestones){
-   ensure(positive(milestone.percentage)&&milestone.percentage<100&&!percentages.has(milestone.percentage)&&rewardValid(milestone.points),'里程碑百分比须唯一、大于 0 且小于 100，积分须为非负整数。');percentages.add(milestone.percentage);
+   ensure(rewardValid(milestone.points),'里程碑积分无效。');
+   if(milestone.value!==undefined){
+    ensure(milestone.percentage===undefined&&positive(milestone.value)&&milestone.value<goal.targetValue,'里程碑进度须大于 0 且小于目标总量。');
+    ensure(deadlineValid(milestone.deadline)&&deadlineValid(milestone.reachedOn)&&(!goal.deadline||!milestone.deadline||milestone.deadline<=goal.deadline),'里程碑截止日期无效或晚于目标截止日期。');
+    ensure(!thresholds.has(milestone.value),'里程碑进度不能重复。');
+    absolute.add(milestone.value);
+   }else{
+    ensure(!milestone.deadline&&positive(milestone.percentage)&&milestone.percentage<100&&!percentages.has(milestone.percentage),'里程碑百分比无效或重复。');
+    percentages.add(milestone.percentage);
+    ensure(!absolute.has(milestoneValue(goal,milestone)),'里程碑进度不能重复。');
+   }
+   thresholds.add(milestoneValue(goal,milestone));
    ensure(milestone.firstReachedAt===null||timeValid(milestone.firstReachedAt),'里程碑达成日期无效。');
   }
   validList(goal.history,100000,'目标历史无效。');
@@ -176,7 +206,7 @@ export function validateGoals(state){
   let mode=first.mode===undefined?'progress':first.mode,target=first.targetValue;
   ensure(['once','progress'].includes(mode),'完成方式无效。');
   let status='active',deadline=first.deadline,completedAt=null,completionPaid=false,rewardTotal=0;
-  const awards=new Set(),firstReached=new Map();
+  const crossings=new Map(),awards=new Set(),firstReached=new Map();
   for(const history of goal.history){
    ensure(timeValid(history.at),'目标历史时间无效。');
    if(history===first)continue;
@@ -194,10 +224,21 @@ export function validateGoals(state){
     let delta=0;const changed=new Set();
     for(const change of history.changes){
      const milestone=goal.milestones.find(m=>m.id===change?.milestoneId);
-     ensure(milestone&&!changed.has(milestone.id)&&change.percentage===milestone.percentage&&change.points===milestone.points&&['grant','revoke'].includes(change.action),'已达成里程碑不能改写或删除。');changed.add(milestone.id);
-     const grant=change.action==='grant';ensure(awards.has(milestone.id)!==grant,'里程碑奖励重复或回滚无效。');
-     if(grant){awards.add(milestone.id);if(!firstReached.has(milestone.id))firstReached.set(milestone.id,history.at)}else awards.delete(milestone.id);
-     delta+=grant?milestone.points:-milestone.points;
+     ensure(milestone&&!changed.has(milestone.id)&&change.percentage===milestone.percentage&&change.value===milestone.value&&change.deadline===milestone.deadline&&change.points===milestone.points,'已达成里程碑不能改写或删除。');
+     const id=milestone.id;
+     changed.add(id);
+     if(!crossings.has(id)){
+      if(milestone.value!==undefined)ensure(dateValid(change.day),'里程碑日期无效。');
+      const paid=!milestone.deadline||change.day<=milestone.deadline;
+      ensure(change.action===(paid?'grant':'miss'),'里程碑发奖与截止日期不一致。');
+      crossings.set(id,change.day);
+      if(!firstReached.has(id))firstReached.set(id,history.at);
+      if(paid){awards.add(id);delta+=milestone.points}
+     }else{
+      ensure(change.action===(awards.has(id)?'revoke':'reset'),'里程碑回滚无效。');
+      crossings.delete(id);
+      if(awards.delete(id))delta-=milestone.points;
+     }
     }
     if(history.completion){const grant=history.completion==='grant';ensure(completionPaid!==grant,'完成奖励重复或回滚无效。');completionPaid=grant;delta+=grant?goal.completionPoints:-goal.completionPoints}
     ensure(delta===history.delta&&(history.changes.length>0||history.completion),'目标积分流水不一致。');rewardTotal+=delta;
@@ -208,7 +249,8 @@ export function validateGoals(state){
   const completed=total===quantityUnits(goal.targetValue);
   ensure((goal.status==='completed')===completed&&completionPaid===completed,'目标完成状态或奖励不一致。');
   for(const milestone of goal.milestones){
-   ensure(awards.has(milestone.id)===milestoneReached(goal,milestone),'里程碑奖励与进度不一致。');
+   ensure(crossings.has(milestone.id)===milestoneReached(goal,milestone)&&(!milestone.value||milestone.reachedOn===(crossings.get(milestone.id)??null)),'里程碑与进度不一致。');
+   ensure(awards.has(milestone.id)===milestonePaid(goal,milestone),'里程碑奖励与进度不一致。');
    ensure(milestone.firstReachedAt===(firstReached.get(milestone.id)||null),'里程碑锁定记录无效。');
   }
   ensure(rewardTotal===goalEarned(goal),'目标积分与历史不一致。');
