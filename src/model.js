@@ -144,7 +144,9 @@ export function deleteActivity(s,id){
 export function startCycle(s,templateId,startDate,endDate,frequency={type:'daily'},rules={}){
  const t=s.templates.find(x=>x.id===templateId);ensure(t&&!t.archived,'模板不存在或已停用。');
  ensure(!s.cycles.some(c=>c.templateId===templateId&&c.status==='active'),'这个习惯已有进行中的一期。');
- ensure(dateValid(startDate)&&dateValid(endDate)&&startDate>=today()&&endDate>=startDate&&daysBetween(endDate,startDate)<=3660,'请选择有效的开始和结束日期（最长 10 年）。');
+ const current=today();
+ ensure(dateValid(startDate)&&startDate>=weekStart(current),'开始日期最早可选本周一。');
+ ensure(dateValid(endDate)&&endDate>=current&&endDate>=startDate&&daysBetween(endDate,startDate)<=3660,'请选择有效的开始和结束日期（最长 10 年）。');
  ensure(frequencyValid(frequency),'请选择有效的执行频率。');
  ensure(rules&&typeof rules==='object','本期规则无效。');
  const {points=t.points,weeklyBonusPoints=0,completionThreshold=90,note=''}=rules;

@@ -149,3 +149,20 @@ test('Monday rollover rejects a date that was eligible when the dialog opened',t
  }
  checkIn(s,c.id);assert.equal(s.checkins.length,1);validate(s);
 });
+
+test('a cycle can start on any date from this local Monday, even across years',t=>{
+ t.mock.timers.enable({apis:['Date'],now:parseDate('2027-01-03')});
+ const s=populatedState(),id=s.templates[0].id;
+ assert.throws(()=>startCycle(s,id,'2026-12-27',today()),/本周一/);
+ assert.throws(()=>startCycle(s,id,'2026-12-28','2027-01-02'));
+ const cycle=startCycle(s,id,'2026-12-28',today());
+ assert.equal(expected(cycle),7);
+ assert.equal(balance(s),0);
+ backfillCheckIn(s,cycle.id,'2026-12-28');
+ assert.equal(balance(s),10);
+ startCycle(s,s.templates[1].id,'2026-12-31','2027-01-10');
+ t.mock.timers.setTime(+parseDate('2027-01-04'));
+ assert.throws(()=>startCycle(s,s.templates[2].id,'2027-01-03',today()),/本周一/);
+ startCycle(s,s.templates[2].id,today(),today());
+ validate(s);
+});
