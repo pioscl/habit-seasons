@@ -62,10 +62,10 @@ test('habit, goal and reward icon pickers',async t=>{
   assert.equal(get('.habit-row .habit-icon svg').outerHTML,art);
   get('.small-icon[data-action="edit-reward"]').click();
   type('一杯咖啡');selected('giftCard','购物卡','购物');
-  tab('购物');pick('coupon');submit();
-  assert.equal(state().rewards[0].icon,'coupon');
+  tab('购物');pick('skipPass');submit();
+  assert.equal(state().rewards[0].icon,'skipPass');
   get('.small-icon[data-action="edit-reward"]').click();
-  selected('coupon','优惠券','购物');
+  selected('skipPass','豁免卡','购物');
   pick('giftCard');type('电影礼物');selected('giftCard','购物卡','购物');submit();
   const before=balance(state());
   act('redeem');act('confirm-redeem');act('reward-history');
@@ -92,6 +92,9 @@ test('habit, goal and reward icon pickers',async t=>{
   assert.equal(document.querySelector('[name="icon"][value="mountain"]'),null);
   assert.equal(document.querySelector('[name="icon"][value="claw"],[name="icon"][value="puzzle"]'),null);
   assert.equal(document.querySelector('[name="icon"][value="lipstick"]'),null);
+  assert.equal(document.querySelector('[name="icon"][value="bag"],[name="icon"][value="coupon"]'),null);
+  type('豁免一次打卡');selected('skipPass','豁免卡','购物');
+  type('宜家床头柜');selected('homeGoods','家居','购物');
   type('MUJI 收纳盒');selected('smallGoods','小物件','购物');
   type('宜家购物卡');selected('giftCard','购物卡','购物');
   type('听一期播客');selected('podcast','播客','娱乐');
