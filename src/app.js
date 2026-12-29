@@ -643,14 +643,11 @@ document.addEventListener('submit',e=>{
   document.querySelector('#form-error').textContent=err.message;
  }
 });
+// WebKit can match :focus-visible on a scroll region during touch scrolling.
+document.addEventListener('pointerdown',()=>document.body.classList.remove('keyboard-nav'),true);
+document.addEventListener('keydown',()=>document.body.classList.add('keyboard-nav'),true);
 document.addEventListener('change',async e=>{
  const field=e.target;
- if(field.name==='goalMode'){
-  for(const section of field.form.querySelectorAll('[data-progress-only]')){
-   section.hidden=field.value==='once';
-   for(const input of section.querySelectorAll('input'))input.disabled=section.hidden;
-  }
- }
  if(field.name==='frequency'){
   document.querySelector('#weekday-fields').hidden=field.value!=='weekdays';
   document.querySelector('#weekly-fields').hidden=field.value!=='weekly';

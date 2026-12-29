@@ -76,7 +76,8 @@ button:active:not(:disabled){opacity:.7}
  min-width:0;padding-inline:max(var(--gutter),calc((100% - 830px)/2 + var(--gutter)));
 }
 .page-list{overflow-y:auto;overscroll-behavior-y:contain;padding-bottom:30px;scroll-padding-block:8px}
-.page-list:focus-visible{outline-offset:-2px}
+.page-list:focus{outline:none}
+.keyboard-nav .page-list:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 
 /* Week navigation and daily list */
 .week-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line);padding:3px 0 16px}
