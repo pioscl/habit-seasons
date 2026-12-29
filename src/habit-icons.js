@@ -476,3 +476,62 @@ export const HABIT_ART={
  globe:['tide',dot(12,12,10)+line('M12 2.8c-6 4.2-6 14.2 0 18.4m0-18.4c6 4.2 6 14.2 0 18.4M2.9 9h18.2M2.9 15h18.2',1.5,paper)],
  briefcase:['cocoa',line('M8 7V4.6q0-1.6 1.8-1.6h4.4Q16 3 16 4.6V7',2.1,deep)+box(1.6,6,20.8,15.1,3.1)+shape('M1.6 9.1A3.1 3.1 0 0 1 4.7 6h14.6a3.1 3.1 0 0 1 3.1 3.1v2.2q-9.8 4.1-20.8 0z',tint)+box(10.4,11,3.2,5.2,1.2,deep)]
 };
+
+// Places and experiences are only offered in the goal picker.
+const places=[
+ {name:'文娱',icons:{
+  museum:'博物馆',gallery:'美术馆',scienceHall:'科技馆',planetarium:'天文馆',
+  exhibit:'展览',libraryHall:'图书馆',bookshop:'书店',theatre:'剧院',
+  symphony:'音乐会',liveShow:'演唱会',comedy:'脱口秀',filmFest:'电影节',
+  market:'市集',shopVisit:'探店',cafeVisit:'咖啡馆',crafts:'手工'
+ }},
+ {name:'出行',icons:{
+  park:'公园',botanic:'植物园',zoo:'动物园',aquarium:'水族馆',
+  fair:'游乐园',ruins:'古迹',temple:'寺庙',cityWalk:'城市漫步',
+  peaks:'山野',seaside:'海边',blossoms:'赏花',autumn:'赏秋',
+  snowfall:'看雪',sunset:'日落',stargaze:'观星',suitcase:'旅行箱'
+ }}
+];
+export const GOAL_ICONS=Object.assign({},HABIT_ICONS,...places.map(group=>group.icons));
+export const GOAL_ICON_GROUPS=[...HABIT_ICON_GROUPS,...places.map(({name,icons})=>({name,icons:Object.keys(icons)}))];
+export function suggestGoalIcon(title){
+ const match=Object.keys(GOAL_ICONS).sort((a,b)=>GOAL_ICONS[b].length-GOAL_ICONS[a].length).find(key=>title.includes(GOAL_ICONS[key]));
+ return match||(/看书|读完/.test(title)?'book':/影院|观影/.test(title)?'film':'target');
+}
+const columns=[5,10.5,16].map(x=>box(x,10,3,8,1)).join('');
+const starry=twinkle(17,6,1,'#ffcd69')+dot(8,5,1.2,paper);
+const petals=Array.from({length:5},(_,i)=>group(72*i,dot(12,6.5,4.7))).join('');
+Object.assign(HABIT_ART,{
+ museum:['cocoa',shape('M1 8 12 1l11 7v1H1z',deep)+dot(12,6,1.5,tint)+columns+box(2,18,20,3,1,deep)],
+ gallery:['plum',box(2,3,20,18,3)+box(4,5,16,14,2,tint)+dot(9,9,2,paper)+shape('M4 17l5-5 3 3 4-6 4 6v4H4z',deep)],
+ scienceHall:['tide',[0,60,120].map(a=>group(a,'<ellipse cx="12" cy="12" rx="11" ry="4.5" stroke="currentColor" stroke-width="1.5" fill="none"/>')).join('')+dot(12,12,2.4,deep)],
+ planetarium:['iris',dot(12,12,10,deep)+starry+group(-25,line('M2 11q-4 7 10 5t10-6',2,tint))],
+ exhibit:['gold',line('M12 3v15m-5 3 5-7 5 7',2,deep)+box(2,5,20,11,2)+line('M6 12l4-3 3 3 4-4',2,paper)],
+ libraryHall:['jade',box(2,4,5,16,1)+box(8,2,5,18,1,deep)+shape('M14 5l5-1 4 15-5 1z',tint)+line('M4 8h1m5-2h1',1.6,paper)],
+ bookshop:['cocoa',box(3,5,18,16,2,tint)+shape('M1 9l4-6h14l4 6q-2 4-7 1-4 3-8 0-5 3-7-1z')+shape('M5 13q4-2 7 1 3-3 7-1v6q-4-2-7 0-3-2-7 0z',deep)],
+ theatre:['rose',box(2,3,20,18,2,deep)+shape('M4 5h16v14H4z',tint)+shape('M2 3h20v18h-5l2-7Q13 11 12 5 11 11 5 14l2 7H2z')+dot(12,14,2,paper)],
+ symphony:['plum',dot(6,17,4)+dot(17,15,4)+line('M9 17V6l11-3v12',2.2)+line('M9 9l11-3',2,deep)],
+ liveShow:['iris',group(35,box(10,9,4,14,2,deep)+box(7,2,10,12,5)+line('M8 9h8',2,tint))+twinkle(5,6,.85,'#edb43e')],
+ comedy:['peach',box(2,2,20,14,5)+shape('M6 14v8l8-8z')+line('M7 9q5 7 10 0',2,paper)+dot(8,6,1,deep)+dot(16,6,1,deep)],
+ filmFest:['slate',dot(10,11,9)+[0,90,180,270].map(a=>'<g transform="rotate('+a+' 10 11)">'+dot(10,6,2.2,paper)+'</g>').join('')+box(9,18,13,2,1)+twinkle(19,6,.9,'#eeb04b')],
+ market:['rose',box(3,7,18,14,2,tint)+box(5,11,14,6,1,deep)+[0,1,2,3,4].map(i=>box(2+4*i,3,4,8,1.8,i%2?paper:solid)).join('')],
+ shopVisit:['tide',shape('M2 2h13l4 7H1z',tint)+box(3,9,13,10,2)+dot(15,14,6,deep)+dot(15,14,3.6,paper)+line('M19 18l3 4',3,deep)],
+ cafeVisit:['cocoa',line('M16 9h3q6 0 1 6l-4 1',2.4,deep)+shape('M2 8h16v5a8 7 0 0 1-16 0z')+line('M7 5l1-3m4 3 1-3M3 21h15',2,tint)],
+ crafts:['plum',group(35,box(7,3,10,18,3,tint)+box(4,6,16,12,4)+line('M5 10h14M5 14h14',1.4,paper))+line('M15 17q-1 7 7 3',2,deep)],
+ park:['sage',dot(16,8,7)+dot(12,6,4,tint)+line('M17 10v11',2.4,deep)+box(1,10,13,5,1,'#dc984f')+line('M2 17h12M4 17v4m8-4v4',2,'#996144')],
+ botanic:['jade',shape('M2 20v-8a10 10 0 0 1 20 0v8z',tint)+line('M2 20h20M12 2q-9 7-5 18M12 2q9 7 5 18M2 12h20',1.7,deep)+shape('M11 21q-5-9 5-13 2 9-5 13z')],
+ zoo:['gold',dot(5,6,4)+dot(19,6,4)+dot(12,13,10,tint)+dot(8,11,1.3,deep)+dot(16,11,1.3,deep)+dot(12,16,4,paper)+box(10,14,4,3,1.5,deep)],
+ aquarium:['tide',shape('M8 12Q2 5 1 7v11q2 1 7-6',deep)+shape('M5 12Q13-1 23 12 13 25 5 12')+dot(17,11,1.5,paper)+dot(9,4,2,tint)+dot(5,2,1,tint)],
+ fair:['rose',line('M7 22l5-11 5 11',2,deep)+line('M21 11a9 9 0 1 1-18 0 9 9 0 1 1 18 0',1.6,tint)+Array.from({length:6},(_,i)=>group(60*i,line('M12 12V3',1.2)+dot(12,3,2.2))).join('')+dot(12,12,2.5,deep)],
+ ruins:['cocoa',shape('M2 21V5h4v3h4V5h4v3h4V5h4v16z')+shape('M9 21v-6a3 3 0 0 1 6 0v6',deep)+line('M3 11h18M4 15h2m12 0h2',2,tint)],
+ temple:['rose',box(5,10,14,11,1)+box(9,13,6,8,1,tint)+shape('M1 6Q6 8 12 1q6 7 11 5l-4 5H5z',deep)+line('M2 21h20',2,deep)],
+ cityWalk:['jade',shape('M1 5l7-3 8 3 7-3v17l-7 3-8-3-7 3z',tint)+shape('M8 2l8 3v17l-8-3z')+shape('M14 17Q3 4 14 3q11 1 0 14',deep)+dot(14,8,2.3,paper)],
+ peaks:['denim',dot(18,5,4,'#f8c25b')+shape('M1 21 10 2l6 12 3-5 4 12z')+shape('M6 11l4-9 4 9-4-2z',tint)],
+ seaside:['tide',shape('M1 10A10 9 0 0 1 21 10z','#f0a536')+shape('M7 10Q8-6 15 10',paper)+line('M11 10v7',2,deep)+line('M2 17q3-2 6 0t7 0 7 0M3 21h18',2)],
+ blossoms:['rose',petals+dot(12,12,4,tint)+dot(12,12,2,paper)],
+ autumn:['peach',shape('M12 1l3 6 4-2-1 6 5-1-3 6 1 2-8 1-1 4-1-4-8-1 1-2-3-6 5 1-1-6 4 2z')+line('M12 9v10m-4-6 4 3 4-3',1.6,deep)],
+ snowfall:['denim',Array.from({length:6},(_,i)=>group(60*i,line('M12 12V2M8 4l4 4 4-4',2))).join('')+dot(12,12,3,tint)],
+ sunset:['peach',dot(12,12,8,tint)+shape('M4 14a8 8 0 0 1 16 0z')+line('M2 15h20M5 19h14M10 22h4',2,deep)],
+ stargaze:['iris',shape('M14 1a11 11 0 1 0 9 13Q10 19 14 1z')+twinkle(18,7,1,'#efb242')+dot(7,14,1.6,tint)],
+ suitcase:['denim',line('M9 6V2h6v4M6 20v2m12-2v2',2,deep)+box(2,5,20,15,3)+line('M7 9v7m10-7v7',2,tint)]
+});

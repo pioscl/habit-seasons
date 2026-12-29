@@ -57,7 +57,7 @@ export function bindIconSuggestions(form,suggest){
  form.addEventListener('click',e=>{
   if(e.target.name==='icon')manual=true;
  });
- form.elements.name.addEventListener('input',e=>{
+ (form.elements.namedItem('title')||form.elements.name).addEventListener('input',e=>{
   if(manual)return;
   const next=suggest(e.target.value);
   const radio=form.querySelector(`input[name="icon"][value="${next}"]`);

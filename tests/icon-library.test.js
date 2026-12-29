@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HABIT_ICONS,HABIT_ICON_GROUPS} from '../src/habit-icons.js';
+import {GOAL_ICONS,GOAL_ICON_GROUPS,HABIT_ICONS,HABIT_ICON_GROUPS} from '../src/habit-icons.js';
 import {REWARD_ICONS,REWARD_ICON_GROUPS,rewardIconKey,suggestRewardIcon} from '../src/reward-icons.js';
 import {UI_ICON_PATHS,renderIcon} from '../src/icons.js';
 import {createGoal} from '../src/goal-model.js';
 import {initialState,startCycle,today,uid,upgrade,saveReward} from '../src/model.js';
 
 test('pickers have distinct, labelled art and preserve every original habit key',()=>{
- for(const [groups,labels,count] of [[HABIT_ICON_GROUPS,HABIT_ICONS,73],[REWARD_ICON_GROUPS,REWARD_ICONS,60]]){
+ for(const [groups,labels,count] of [[GOAL_ICON_GROUPS,GOAL_ICONS,105],[HABIT_ICON_GROUPS,HABIT_ICONS,73],[REWARD_ICON_GROUPS,REWARD_ICONS,60]]){
   const keys=groups.flatMap(group=>group.icons);
   assert.equal(keys.length,count);
   assert.ok(groups.every(group=>group.icons.length>0));

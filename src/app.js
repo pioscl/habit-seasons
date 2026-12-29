@@ -1,3 +1,4 @@
+import {GOAL_ICONS,GOAL_ICON_GROUPS,suggestGoalIcon} from './habit-icons.js';
 import {LOCAL_DATA_KEY,HABIT_VIEW_KEY,clearStoredData} from './local-data.js';
 import {dateField,initDatePickers,syncDateFields,closeDatePicker,validateDateFields} from './date-picker.js';
 import {createGoalUI} from './goal-ui.js';
@@ -41,6 +42,8 @@ function modal(title,body){
  pendingHabitDeletion=null;closeDatePicker();
  dialog.classList.remove('habit-record','habit-delete-confirmation');
  dialog.innerHTML=`<div class="modal-head"><h2 id="dialog-title" tabindex="-1" autofocus>${esc(title)}</h2><button class="close" data-action="close" aria-label="关闭">${icon('close')}</button></div><div class="modal-body">${body}<div class="error" role="alert" id="form-error"></div></div>`;
+ const form=dialog.querySelector('#goal-create-form,#reward-form,#template-form,#start-form');
+ if(form)compactForm(form);
  if(!dialog.open)dialog.showModal();
  // Keep the initial focus inside the sheet without highlighting a button or opening the keyboard.
  const heading=dialog.querySelector('#dialog-title');
@@ -293,6 +296,71 @@ function iconPicker(selected,label='习惯图标',groups=HABIT_ICON_GROUPS,label
   <span id="selected-icon" aria-hidden="true">${icon(selected)}</span><span data-icon-name>${labels[selected]}</span></legend>
  ${iconChoices(selected,groups,labels)}</fieldset>`;
 }
+function compactForm(form){
+ const header=dialog.querySelector('.modal-head');
+ const submit=form.querySelector('button[type="submit"]');
+ const actions=submit.parentElement;
+ submit.setAttribute('form',form.id);
+ submit.className='text-btn';
+ submit.textContent=form.dataset.id?(form.id==='start-form'?'开始':'保存'):'创建';
+ const cancel=header.querySelector('.close');
+ cancel.textContent='取消';
+ cancel.setAttribute('aria-label','取消');
+ header.prepend(cancel);
+ header.append(submit);
+ header.classList.add('compact-head');
+ if(!actions.children.length)actions.remove();
+ const picker=form.querySelector('.icon-field');
+ if(!picker)return;
+ const title=form.querySelector('#goal-title,#name');
+ const label=form.querySelector('label[for="'+title.id+'"]');
+ title.setAttribute('aria-label',label.textContent);
+ label.remove();
+ const row=document.createElement('div');
+ row.className='title-entry';
+ title.before(row);
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='pick-art';
+ button.append(picker.querySelector('#selected-icon'),picker.querySelector('[data-icon-name]'));
+ button.setAttribute('aria-controls','art-options');
+ button.setAttribute('aria-label','选择图标');
+ picker.id='art-options';
+ row.append(button,title);
+ row.after(picker);
+ function toggle(open){
+  button.setAttribute('aria-expanded',String(open));
+  picker.hidden=!open;
+ }
+ toggle(false);
+ button.onclick=()=>toggle(picker.hidden);
+ const goal=form.id==='goal-create-form',reward=form.id==='reward-form';
+ const records=goal?state.goals:reward?state.rewards:state.templates;
+ const recent=new Set();
+ for(let i=records.length-1;i>=0&&recent.size<8;i--){
+  if(records[i].icon)recent.add(records[i].icon);
+ }
+ const strip=document.createElement('div');
+ strip.className='recent-art';
+ strip.setAttribute('role','group');
+ strip.setAttribute('aria-label','最近使用');
+ for(const key of recent){
+  const radio=[...picker.querySelectorAll('.icon-picker input')].find(input=>input.value===key);
+  if(!radio)continue;
+  const item=document.createElement('button');
+  item.type='button';
+  item.setAttribute('aria-label',radio.getAttribute('aria-label'));
+  item.innerHTML=icon(key);
+  item.onclick=()=>{showIconGroup(form,radio.closest('[data-icon-group]').dataset.iconGroup);radio.click()};
+  strip.append(item);
+ }
+ if(strip.children.length)picker.querySelector('legend').after(strip);
+ picker.addEventListener('click',event=>{
+  if(event.target.name==='icon'){toggle(false);button.focus({preventScroll:true})}
+ });
+ if(!form.dataset.id)bindIconSuggestions(form,reward?suggestRewardIcon:goal?suggestGoalIcon:
+  name=>Object.keys(HABIT_ICONS).find(key=>name.includes(HABIT_ICONS[key]))|| (form.id==='start-form'?'leaf':'home'));
+}
 function templateForm(id){
  const t=state.templates.find(t=>t.id===id)||{name:'',icon:'home',difficulty:'medium',points:10};
  modal(id?'编辑习惯':'新建习惯模板',`<form id="template-form" data-id="${id||''}">
@@ -325,7 +393,7 @@ function startForm(id){
  <div class="date-pair"><div><label for="start-date-trigger">开始日期</label>${dateField({id:"start-date",name:"startDate",min:today(),value:today(),required:true,label:"开始日期"})}</div>
  <div><label for="end-date-trigger">结束日期（含当天）</label>${dateField({id:"end-date",name:"endDate",min:today(),value:monthEnd(today(),4),required:true,label:"结束日期"})}</div></div>
  <p id="cycle-plan-preview" class="form-note" aria-live="polite"></p>
- <details class="extra"><summary>${t?'本期备注':'图标与备注'}</summary>
+ <details class="extra"><summary>本期备注</summary>
  ${t?'':iconPicker('leaf')}<label for="cycle-note">本期备注</label><textarea class="cycle-note-input" id="cycle-note" name="note" rows="2" maxlength="200" placeholder="例如，晚上 11 点半前睡觉"></textarea></details>
  <details class="extra"><summary>积分与达标规则</summary>
  ${t?'':choiceField('difficulty','难度',Object.entries(difficulty),'medium','segmented')}
@@ -453,7 +521,7 @@ function rewardForm(id){
    <button class="btn" type="submit">${id?'保存奖励':'创建奖励'}</button>
   </div>
  </form>`);
- if(!id)bindIconSuggestions(dialog.querySelector('#reward-form'),suggestRewardIcon);
+
 }
 function confirmRedemption(id){
  const r=state.rewards.find(r=>r.id===id);
@@ -503,7 +571,7 @@ function clearLocalData(){
 }
 function download(content,filename){const url=URL.createObjectURL(new Blob([content],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 let pendingImport=null;
-const goalUI=createGoalUI({getState:()=>state,commit,modal,close,toast,esc,icon,iconPicker,choiceField,head,render,navigate:()=>{page='goals'},confirm});
+const goalUI=createGoalUI({getState:()=>state,commit,modal,close,toast,esc,icon,iconPicker:key=>iconPicker(key,'目标图标',GOAL_ICON_GROUPS,GOAL_ICONS),choiceField,head,render,navigate:()=>{page='goals'},confirm});
 const activityUI=createActivityUI({getState:()=>state,commit,modal,close,toast,esc,icon,empty,addAction});
 const actions={
  'select-day':day=>{
@@ -640,7 +708,9 @@ document.addEventListener('submit',e=>{
   }
   close();
  }catch(err){
-  document.querySelector('#form-error').textContent=err.message;
+  const error=document.querySelector('#form-error');
+  error.textContent=err.message;
+  error.scrollIntoView?.({block:'nearest'});
  }
 });
 // WebKit can match :focus-visible on a scroll region during touch scrolling.

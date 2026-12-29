@@ -37,3 +37,15 @@
 .goal-line.goal-once{padding:0;min-height:56px}
 .goal-once .row-open{align-items:center;padding-block:8px}
 .goal-mode{font-size:14px;margin-top:12px}
+.setting-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:8px 0;border-top:1px solid var(--line)}
+.setting-line>label{white-space:nowrap}
+.setting-line input[type=number]{width:106px;text-align:right;border:0;color:var(--accent)}
+.setting-line .date-field{min-width:0}
+.setting-line .date-trigger{border:0;gap:6px;padding-right:0;font-size:14px}
+.setting-line:has(.date-trigger[aria-expanded=true]){display:block}
+.goal-milestone-input>.date-field{grid-column:1/-1}
+.goal-milestone-input{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
+.goal-threshold{max-width:42%;overflow-wrap:anywhere}
+.goal-detail .goal-progress{position:relative}
+.goal-progress b{position:absolute;top:0;bottom:0;width:3px;background:white;transform:translateX(-50%)}
+#goal-create-form [data-count]{margin-left:auto}

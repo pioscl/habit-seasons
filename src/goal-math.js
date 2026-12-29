@@ -6,11 +6,19 @@ export function quantityUnits(value){
  return Number.isSafeInteger(units)&&units/SCALE===value?units:null;
 }
 export function goalProgress(goal){return goal.progressEvents.reduce((sum,event)=>sum+quantityUnits(event.value),0)/SCALE}
-export function milestoneReached(goal,milestone){
- return BigInt(Math.round(goalProgress(goal)*SCALE))*100n*BigInt(SCALE)>=BigInt(quantityUnits(goal.targetValue))*BigInt(quantityUnits(milestone.percentage));
+// Round legacy percentage thresholds up to the first attainable millionth.
+export function milestoneValue(goal,m){
+ if(m.value!==undefined)return m.value;
+ const denominator=100n*BigInt(SCALE);
+ const numerator=BigInt(quantityUnits(goal.targetValue))*BigInt(quantityUnits(m.percentage));
+ return Number((numerator+denominator-1n)/denominator)/SCALE;
+}
+export function milestoneReached(goal,m){return goalProgress(goal)>=milestoneValue(goal,m)}
+export function milestonePaid(goal,m){
+ return milestoneReached(goal,m)&&(!m.deadline||m.reachedOn<=m.deadline);
 }
 export function goalEarned(goal){
- return goal.milestones.reduce((sum,m)=>sum+(milestoneReached(goal,m)?m.points:0),0)+(goalProgress(goal)===goal.targetValue?goal.completionPoints:0);
+ return goal.milestones.reduce((sum,m)=>sum+(milestonePaid(goal,m)?m.points:0),0)+(goalProgress(goal)===goal.targetValue?goal.completionPoints:0);
 }
 export function goalPercent(goal){
  const current=goalProgress(goal);

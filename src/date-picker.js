@@ -125,10 +125,11 @@ function select(value){
 export function validateDateFields(form){
  for(const input of form.querySelectorAll('[data-date-value]')){
   const value=input.value;
-  if(!value&&input.dataset.required!=='true')continue;
+  if(input.disabled||(!value&&input.dataset.required!=='true'))continue;
   if(allowed(input,value))continue;
   const error=document.querySelector('#form-error');
   if(error){error.textContent=!value?`请选择${input.dataset.label}。`:input.min&&value<input.min?`${input.dataset.label}不能早于 ${displayDate(input.min)}。`:input.max&&value>input.max?`${input.dataset.label}不能晚于 ${displayDate(input.max)}。`:'请选择有效日期。';error.dataset.dateError='true'}
+  const details=input.closest('details');if(details)details.open=true;
   const field=input.closest('.date-field');if(active?.field!==field)open(field);
   return false;
  }
