@@ -37,7 +37,16 @@ const cycleNum=c=>state.cycles.filter(x=>x.templateId===c.templateId).findIndex(
 function load({initialize=true}={}){try{lastRaw=localStorage.getItem(KEY);state=lastRaw?upgrade(JSON.parse(lastRaw)):initialState();if(!lastRaw&&initialize){localStorage.setItem(KEY,JSON.stringify(state));lastRaw=localStorage.getItem(KEY)}storageError=''}catch(e){state=initialState();storageError='本地数据无法读取或浏览器禁止存储。已有数据不会被覆盖；请先导出原始数据，或导入有效备份。'}}
 function commit(fn,{replace=false}={}){if(storageError&&!replace)throw new Error('本地数据暂不可用，请先到数据与设置恢复备份。');const raw=localStorage.getItem(KEY);if(!replace&&raw!==lastRaw){load();render();throw new Error('另一个页面更新了数据，已刷新，请重试。')}const next=structuredClone(state);const result=fn(next);next.revision=(state.revision||0)+1;validate(next);const serialized=JSON.stringify(next);try{localStorage.setItem(KEY,serialized)}catch{throw new Error('保存失败，设备空间不足或浏览器禁止存储。本次操作未生效。')}state=next;lastRaw=serialized;storageError='';render();return result}
 let toastTimer;function toast(msg){const t=document.querySelector('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3500)}
-function modal(title,body){pendingHabitDeletion=null;closeDatePicker();dialog.classList.remove('habit-record','habit-delete-confirmation');dialog.innerHTML=`<div class="modal-head"><h2 id="dialog-title">${esc(title)}</h2><button class="close" data-action="close" aria-label="关闭">${icon('close')}</button></div><div class="modal-body">${body}<div class="error" role="alert" id="form-error"></div></div>`;if(!dialog.open)dialog.showModal();dialog.scrollTop=0;syncDateFields(dialog)}
+function modal(title,body){
+ pendingHabitDeletion=null;closeDatePicker();
+ dialog.classList.remove('habit-record','habit-delete-confirmation');
+ dialog.innerHTML=`<div class="modal-head"><h2 id="dialog-title" tabindex="-1" autofocus>${esc(title)}</h2><button class="close" data-action="close" aria-label="关闭">${icon('close')}</button></div><div class="modal-body">${body}<div class="error" role="alert" id="form-error"></div></div>`;
+ if(!dialog.open)dialog.showModal();
+ // Keep the initial focus inside the sheet without highlighting a button or opening the keyboard.
+ const heading=dialog.querySelector('#dialog-title');
+ if(document.activeElement!==heading)heading.focus({preventScroll:true});
+ dialog.scrollTop=0;syncDateFields(dialog);
+}
 function close(){pendingHabitDeletion=null;cycleCalendarView=null;closeDatePicker();dialog.close()}
 const habitIcon=t=>`<span class="habit-icon">${icon(t.icon)}</span>`;
 function empty(title,text='',button=''){
