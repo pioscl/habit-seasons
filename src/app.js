@@ -379,7 +379,10 @@ function readCycleRules(data){return {points:Number(data.get('cyclePoints')),com
 function updateStartPreview(){
  const form=dialog.querySelector('#start-form');if(!form)return;
  const data=new FormData(form),frequency=readFrequency(data),startDate=data.get('startDate'),endDate=data.get('endDate'),rules=readCycleRules(data),preview=form.querySelector('#cycle-plan-preview');
- if(!dateValid(startDate)||!dateValid(endDate)||endDate<startDate||daysBetween(endDate,startDate)>3660||!frequencyValid(frequency)||!Number.isInteger(rules.completionThreshold)||rules.completionThreshold<1||rules.completionThreshold>100){preview.textContent='请选择有效日期、频率和达标比例。';return}
+ const now=today();
+ form.elements.startDate.min=weekStart(now);
+ form.elements.endDate.min=startDate>now?startDate:now;
+ if(!dateValid(startDate)||startDate<form.elements.startDate.min||!dateValid(endDate)||endDate<form.elements.endDate.min||daysBetween(endDate,startDate)>3660||!frequencyValid(frequency)||!Number.isInteger(rules.completionThreshold)||rules.completionThreshold<1||rules.completionThreshold>100){preview.textContent='请选择有效日期、频率和达标比例。';return}
  const plan={startDate,endDate,frequency,...rules},total=expected(plan);
  preview.textContent=total?`计划 ${total} 次，完成 ${requiredCheckins(plan)} 次达标 · 每次 ${rules.points} 分`:'这段时间没有执行日，请调整日期或频率。';
 }
@@ -390,7 +393,7 @@ function startForm(id){
  modal(t?'开始新一期':'新建习惯',`<form id="start-form" data-id="${id||''}">
  ${fields}${frequencyFields()}
  ${choiceField('duration','持续时间',[['1','1 个月'],['4','4 个月'],['6','6 个月'],['12','1 年'],['custom','自定义']],'4','duration-choices')}
- <div class="date-pair"><div><label for="start-date-trigger">开始日期</label>${dateField({id:"start-date",name:"startDate",min:today(),value:today(),required:true,label:"开始日期"})}</div>
+ <div class="date-pair"><div><label for="start-date-trigger">开始日期</label>${dateField({id:"start-date",name:"startDate",min:weekStart(today()),value:today(),required:true,label:"开始日期"})}</div>
  <div><label for="end-date-trigger">结束日期（含当天）</label>${dateField({id:"end-date",name:"endDate",min:today(),value:monthEnd(today(),4),required:true,label:"结束日期"})}</div></div>
  <p id="cycle-plan-preview" class="form-note" aria-live="polite"></p>
  <details class="extra"><summary>本期备注</summary>
@@ -736,7 +739,6 @@ document.addEventListener('change',async e=>{
   const duration=dialog.querySelector('input[name="duration"]:checked').value;
   const end=dialog.querySelector('#end-date');
   if(start){
-   end.min=start;
    if(duration!=='custom')end.value=monthEnd(start,Number(duration));
   }
  }
@@ -763,6 +765,10 @@ function refreshDay(){
  const now=today();
  if(currentDay===now)return;
  currentDay=now;
+ if(dialog.open&&dialog.querySelector('#start-form')){
+  closeDatePicker();
+  updateStartPreview();
+ }
  selectedDay=null;
  render();
 }

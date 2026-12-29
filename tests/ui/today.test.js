@@ -75,6 +75,25 @@ test('today list and quick actions',async t=>{
   assert.equal(state().cycles[1].templateId,s.templates[1].id);
  });
 
+ await t.test('a saved template can start on Monday earlier this week',()=>{
+  t.mock.timers.setTime(+parseDate('2026-12-23'));
+  const s=populatedState();
+  reset(s);
+  action('add-habit');
+  action('start',s.templates[0].id);
+  assert.equal(get('#start-date').value,'2026-12-23');
+  click('#start-date-trigger');
+  assert.ok(get('#start-date-calendar [data-date-select="2026-12-20"]').disabled);
+  click('#start-date-calendar [data-date-select="2026-12-21"]');
+  assert.equal(get('#start-date').value,'2026-12-21');
+  assert.equal(get('#end-date').value,'2027-04-20');
+  assert.equal(get('#end-date').min,'2026-12-23');
+  get('#start-form').requestSubmit();
+  assert.equal(state().cycles[0].startDate,'2026-12-21');
+  assert.equal(state().checkins.length,0);
+  t.mock.timers.setTime(+parseDate('2026-12-21'));
+ });
+
  await t.test('the week strip previews future plans and only saves confirmed backfills',()=>{
   const s=populatedState();
   const cycle=startCycle(s,s.templates[0].id,'2026-12-21','2026-12-30');
