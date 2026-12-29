@@ -84,10 +84,10 @@ function home(){
  const top=head(title,'',!isToday?`<button class="text-btn" data-action="select-day" data-id="${now}">回到今天</button>`:active.length?addAction('add-habit','添加习惯'):'');
  if(!active.length){
   const existing=state.templates.some(t=>!t.archived);
-  return top+empty(existing?'暂无进行中的习惯':'还没有习惯',existing?'选择一个已有习惯开始新一期，或新建习惯。':'设置名称和频率后，就可以打卡。',addAction('add-habit',existing?'添加习惯':'新建习惯','btn'));
+  return {key:date,header:top,content:empty(existing?'暂无进行中的习惯':'还没有习惯',existing?'选择一个已有习惯开始新一期，或新建习惯。':'设置名称和频率后，就可以打卡。',addAction('add-habit',existing?'添加习惯':'新建习惯','btn'))};
  }
  const strip=weekStrip(date,now);
- if(!isToday)return top+strip+otherDay(date,now);
+ if(!isToday)return {key:date,header:top+strip,content:otherDay(date,now)};
  const inList=habitView==='quick'?quickHabitCycles(state,now):active;
  const shown=new Set(inList.map(c=>c.id)),met=active.filter(c=>!shown.has(c.id));
  const summary=dayPlanSummary(state,active,now);
@@ -105,9 +105,9 @@ function home(){
  const weeklyTotal=`本周打卡 ${checks} 次`;
  const folded=met.length?`<details class="quick-completed-group" ${expanded?'open':''}>
   <summary>${icon('chevron-right')}本周已达标 <span>${met.length} 项</span><span class="week-summary">${weeklyTotal}</span></summary>${renderList(met)}</details>`:`<p class="week-summary">${weeklyTotal}</p>`;
- return `${top}${strip}${sundayReview()}
- <div class="list-tools"><div class="habit-section-title">${tally}</div>${habitViewSwitch()}</div>
- ${content}${folded}`;
+ const header=`${top}${strip}
+ <div class="list-tools"><div class="habit-section-title">${tally}</div>${habitViewSwitch()}</div>`;
+ return {key:date+habitView,header,content:sundayReview()+content+folded};
 }
 
 function otherDay(date,now){
@@ -187,8 +187,9 @@ function habitTemplateRow(t){
 function templates(){
  const list=state.templates.filter(t=>t.archived===showArchived);
  const title=head('习惯','',!showArchived&&list.length?addAction('edit-template','新建模板'):'');
- return `${title}${tabs([['templates-active','习惯模板',!showArchived],['templates-archived','已停用',showArchived]])}
- ${list.length?`<ul class="habit-list">${list.map(habitTemplateRow).join('')}</ul>`:showArchived?empty('没有已停用的习惯'):empty('还没有习惯','保存模板后，可按不同频率重复使用。',addAction('edit-template','新建模板','btn'))}`;
+ const header=`${title}${tabs([['templates-active','习惯模板',!showArchived],['templates-archived','已停用',showArchived]])}`;
+ const content=list.length?`<ul class="habit-list">${list.map(habitTemplateRow).join('')}</ul>`:showArchived?empty('没有已停用的习惯'):empty('还没有习惯','保存模板后，可按不同频率重复使用。',addAction('edit-template','新建模板','btn'));
+ return {key:showArchived,header,content};
 }
 function addHabit(){
  const ready=state.templates.filter(t=>!t.archived&&!state.cycles.some(c=>c.templateId===t.id&&c.status==='active'));
@@ -219,10 +220,11 @@ function rewards(){
  const points=balance(state);
  const rows=past?[...state.redemptions].reverse().map(redemptionRow):available.map(r=>rewardRow(r,points));
  const list=rows.length?`<ul class="habit-list">${rows.join('')}</ul>`:past?empty('暂无兑换记录'):empty('暂无可兑换的奖励','',addAction('edit-reward','新建奖励','btn'));
- return `${head('奖励','',past||available.length?addAction('edit-reward','新建奖励'):'')}
+ const header=`${head('奖励','',past||available.length?addAction('edit-reward','新建奖励'):'')}
  <div class="metrics"><div><span>可用积分</span><strong>${points.toLocaleString()}</strong></div><div><span>累计获得</span><strong>${earnedPoints(state).toLocaleString()}</strong></div><div><span>已兑换</span><strong>${spent.toLocaleString()}</strong></div></div>
- ${tabs([['reward-shop','待兑换',!past],['reward-history','兑换记录',past]])}
- ${list}${!past&&state.rewards.some(hiddenReward)?'<button class="text-btn" data-action="archived-rewards">查看已收起的奖励</button>':''}`;
+ ${tabs([['reward-shop','待兑换',!past],['reward-history','兑换记录',past]])}`;
+ const content=`${list}${!past&&state.rewards.some(hiddenReward)?'<button class="text-btn" data-action="archived-rewards">查看已收起的奖励</button>':''}`;
+ return {key:rewardTab,header,content};
 }
 function archivedRewards(){
  modal('已收起的奖励',state.rewards.filter(hiddenReward).map(r=>`<div class="history-row">
@@ -235,7 +237,7 @@ function history(){
  const last=historyTab==='last',all=historyTab==='cycles';
  const header=head('记录','',last&&state.activities.length?addAction('activity-new','新建事项'):'')
   +tabs([['history-last','上次',last],['history-cycles','已归档',all],['history-completed','达标习惯',historyTab==='completed']]);
- if(last)return header+activityUI.renderList();
+ if(last)return {key:historyTab,header,content:activityUI.renderList()};
  const closed=state.cycles.filter(c=>c.status!=='active').sort((a,b)=>b.endedAt.localeCompare(a.endedAt));
  const complete=closed.filter(c=>c.status==='completed'),ids=[...new Set(complete.map(c=>c.templateId))];
  const groups=new Map();
@@ -245,8 +247,8 @@ function history(){
   const cycles=complete.filter(c=>c.templateId===id),last=cycles[0];
   return `<button class="row-open history-link" data-action="template-history" data-id="${id}">${habitIcon(last.snapshot)}<span class="copy"><strong>${esc(last.snapshot.name)}</strong><small>完成 ${cycles.length} 期 · 打卡 ${cycles.reduce((a,c)=>a+count(c),0)} 次</small></span>${icon('chevron-right')}</button>`;
  }).join(''):empty('还没有达标并归档的习惯');
- return `${header}<div class="metrics"><div><span>完成周期</span><strong>${complete.length}</strong></div><div><span>达标习惯</span><strong>${ids.length}</strong></div><div><span>累计打卡</span><strong>${state.checkins.length}</strong></div></div>
- ${all?periods:habits}`;
+ const metrics=`<div class="metrics"><div><span>完成周期</span><strong>${complete.length}</strong></div><div><span>达标习惯</span><strong>${ids.length}</strong></div><div><span>累计打卡</span><strong>${state.checkins.length}</strong></div></div>`;
+ return {key:historyTab,header:header+metrics,content:all?periods:habits};
 }
 function historyRow(c){
  const {recorded,rate}=cyclePlanProgress(c);
@@ -263,14 +265,24 @@ function settings(){
  <div class="settings-row settings-danger"><div><h3>清除本地数据</h3><p>删除全部记录与显示偏好，无法撤销。</p></div><button class="btn danger" data-action="clear-data">清除</button></div>
  <p class="hint">Habit Seasons · 数据格式 v4</p>`;
 }
-function render(){
+function render({resetScroll=false}={}){
  const nav=[['home','今日'],['templates','习惯'],['goals','目标'],['gift','奖励'],['history','记录']];
  const amount=balance(state);
+ const view={home,templates,goals:goalUI.renderPage,gift:rewards,history}[page];
+ const list=view?.();
+ const key=list?`${page}-${list.key}`:'';
+ // Rebuilding a list after a check-in or edit should keep its position.
+ const previous=el.querySelector('.page-list');
+ const offset=!resetScroll&&previous?.dataset.list===key?previous.scrollTop:0;
+ const body=list?`<div class="list-header">${list.header}</div>
+ <div class="page-list" data-list="${key}" role="region" aria-label="${nav.find(([id])=>id===page)[1]}列表" tabindex="0">${list.content}</div>`:settings();
+ el.classList.toggle('list-page',!!list&&!storageError);
  el.innerHTML=`<div class="topbar"><div class="bar-inner">
  <span class="wordmark"><img src="./icon.svg" alt="" width="28" height="28">Habit Seasons</span>
  <nav class="nav" aria-label="主导航">${nav.map(([id,n])=>`<button data-page="${id}" ${page===id?'aria-current="page"':''}>${icon(id==='home'?'today':id)}<span>${n}</span></button>`).join('')}</nav>
  <div class="topbar-actions"><button class="wallet-pill" data-page="gift" aria-label="可用积分 ${amount}，查看奖励">${icon('coin')}<b>${amount.toLocaleString()}</b></button><button class="topbar-settings" data-page="settings" aria-label="数据与设置" ${page==='settings'?'aria-current="page"':''}>${icon('settings')}</button></div></div></div>
- <main class="main">${storageError?`<div class="storage-alert" role="alert"><p>${esc(storageError)}</p><button class="text-btn" data-action="export">导出原始数据</button></div>`:''}${({home,templates,goals:goalUI.renderPage,gift:rewards,history,settings}[page]||home)()}</main>`;
+ <main class="main">${storageError?`<div class="storage-alert" role="alert"><p>${esc(storageError)}</p><button class="text-btn" data-action="export">导出原始数据</button></div>`:''}${body}</main>`;
+ if(offset)el.querySelector('.page-list').scrollTop=offset;
 }
 
 function choiceField(name,title,options,value,kind=''){
@@ -586,7 +598,7 @@ document.addEventListener('click',e=>{
   selectedDay=null;
   if(destination==='history')historyTab='last';
   page=destination;
-  render();
+  render({resetScroll:true});
   window.scrollTo(0,0);
   return;
  }

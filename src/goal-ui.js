@@ -29,9 +29,10 @@ export function createGoalUI({getState,commit,modal:openModal,close,toast,esc,ic
  function renderPage(){
   const goals=getState().goals,current=goals.filter(g=>g.status==='active'||g.status==='paused'),history=goals.filter(g=>g.status==='completed'||g.status==='abandoned'),list=tab==='history'?history:current;
   const create=(style='text-btn page-action')=>`<button class="${style}" data-action="goal-new" aria-haspopup="dialog">${icon('plus')}新建目标</button>`;
-  return `${head('目标','',tab==='history'||list.length?create():'')}
-   <div class="section-tabs" role="group" aria-label="目标列表">${[['current','当前'],['history','历史']].map(([id,label])=>`<button data-action="goal-tab" data-id="${id}" class="${tab===id?'selected':''}" aria-pressed="${tab===id}">${label}</button>`).join('')}</div>
-   ${list.length?[...list].reverse().map(goalRow).join(''):`<div class="empty">${icon('goals')}<h3>${tab==='history'?'暂无历史目标':'暂无进行中的目标'}</h3><p>${tab==='history'?'已完成和已放弃的目标会保留在这里。':'设置总量，按次数、页数或距离等累计进度。'}</p>${tab==='current'?create('btn'):''}</div>`}`;
+  const header=`${head('目标','',tab==='history'||list.length?create():'')}
+   <div class="section-tabs" role="group" aria-label="目标列表">${[['current','当前'],['history','历史']].map(([id,label])=>`<button data-action="goal-tab" data-id="${id}" class="${tab===id?'selected':''}" aria-pressed="${tab===id}">${label}</button>`).join('')}</div>`;
+  const content=list.length?[...list].reverse().map(goalRow).join(''):`<div class="empty">${icon('goals')}<h3>${tab==='history'?'暂无历史目标':'暂无进行中的目标'}</h3><p>${tab==='history'?'已完成和已放弃的目标会保留在这里。':'设置总量，按次数、页数或距离等累计进度。'}</p>${tab==='current'?create('btn'):''}</div>`;
+  return {key:tab,header,content};
  }
 
  function milestoneRow(){const key=++fieldSequence;return `<div class="goal-milestone-input" data-goal-milestone-row><div><label for="goal-percent-${key}">百分比</label><div class="goal-input-suffix"><input id="goal-percent-${key}" name="percentage" type="number" inputmode="decimal" min="0.000001" max="99.999999" step="0.000001" placeholder="25" required><span>%</span></div></div><div><label for="goal-points-${key}">奖励积分</label><input id="goal-points-${key}" name="milestonePoints" type="number" inputmode="numeric" min="0" max="1000000" step="1" placeholder="50" required></div><button type="button" class="goal-remove-row" data-action="goal-remove-row" data-id="${key}" aria-label="移除此里程碑" data-goal-row-key="${key}">×</button></div>`}

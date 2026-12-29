@@ -63,6 +63,21 @@ button:active:not(:disabled){opacity:.7}
 .page-action{font-size:15px}
 .page-action svg{width:20px;height:20px}
 
+/* Let the header size itself. Only the rows scroll between it and the navigation. */
+.list-page{
+ display:grid;grid-template-rows:auto minmax(0,1fr);
+ height:100vh;height:100dvh;
+}
+.list-page .main{
+ display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;
+ margin:0;max-width:none;padding:32px 0 env(safe-area-inset-bottom,0px);
+}
+.list-header,.page-list{
+ min-width:0;padding-inline:max(var(--gutter),calc((100% - 830px)/2 + var(--gutter)));
+}
+.page-list{overflow-y:auto;overscroll-behavior-y:contain;padding-bottom:30px;scroll-padding-block:8px}
+.page-list:focus-visible{outline-offset:-2px}
+
 /* Week navigation and daily list */
 .week-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line);padding:3px 0 16px}
 .week-strip button{display:flex;align-items:center;flex-direction:column;gap:6px;font-size:13px;position:relative;padding:4px 0 9px}
@@ -386,7 +401,7 @@ fieldset legend{margin-top:0}
 /* Mobile navigation and sheets */
 @media(max-width:900px){.nav{gap:18px}}
 @media(max-width:760px){
- :root{--gutter:20px;--gap:12px}
+ :root{--gutter:20px;--gap:12px;--nav-height:64px}
  .topbar{border:0}
  .bar-inner{min-height:52px;padding-top:max(8px,env(safe-area-inset-top));grid-template-columns:auto 1fr}
  .wordmark{font-size:15px;gap:8px}
@@ -395,12 +410,13 @@ fieldset legend{margin-top:0}
  .wallet-pill{font-size:14px;gap:3px}
  .wallet-pill svg{width:21px}
  .main{padding-block:7px calc(94px + env(safe-area-inset-bottom))}
+ .list-page .main{padding-block:7px calc(var(--nav-height) + 1px + env(safe-area-inset-bottom,0px))}
  h1{font-size:27px;letter-spacing:-.02em}
  .page-head{margin-bottom:9px;gap:8px}
  .page-head .weekday{margin-left:10px;font-size:15px}
  .page-action{font-size:14px;gap:3px}
  .nav{position:fixed;bottom:0;left:0;right:0;z-index:10;display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:0 7px env(safe-area-inset-bottom);background:white;border-top:1px solid var(--line)}
- .nav button{font-size:12px;gap:3px;flex-direction:column;min-height:64px;padding:7px 0}
+ .nav button{font-size:12px;gap:3px;flex-direction:column;min-height:var(--nav-height);padding:7px 0}
  .nav button svg{display:block;width:24px;height:24px}
  .nav button[aria-current]:after{display:none}
  .nav button[aria-current] svg{stroke-width:1.9}
@@ -440,6 +456,10 @@ fieldset legend{margin-top:0}
  :is(#template-form,#reward-form) .modal-actions,.reward-terms{margin-top:12px}
 }
 @media(max-height:640px){
+ .list-page .main{padding-top:0}
+ .list-header :is(.page-head,.list-tools,.metrics){margin-block:0}
+ .list-header .metrics div{display:flex;align-items:baseline;gap:6px}
+ .list-header .metrics strong{font-size:18px}
  dialog:has([data-activity-form="item"],#reward-form){max-height:96dvh}
  dialog:has([data-activity-form="item"],#reward-form) .modal-head{padding-block:2px}
  .modal-body:has([data-activity-form="item"],#reward-form){padding-bottom:max(10px,env(safe-area-inset-bottom))}
