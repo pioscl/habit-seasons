@@ -26,6 +26,10 @@ test('main tabs keep controls outside the scroll area and restore only the same 
   get('.list-header '+(name==='home'?'.week-strip':'.section-tabs'));
   get('.page-list '+row);
   assert.equal(list().scrollTop,0);
+  list().dispatchEvent(new document.defaultView.KeyboardEvent('keydown',{key:'Tab'}));
+  assert.ok(document.body.classList.contains('keyboard-nav'));
+  list().dispatchEvent(new document.defaultView.Event('pointerdown'));
+  assert.ok(!document.body.classList.contains('keyboard-nav'));
   list().scrollTop=120;
   if(name==='home'){
    get('.list-header .list-tools');

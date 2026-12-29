@@ -32,6 +32,8 @@
 .goal-delete{margin-top:16px;color:var(--red)}
 @media(max-width:760px){.goal-line .progress{margin-left:calc(27px + var(--gap))}}
 
-.goal-line.goal-once{padding:0}
-.goal-once .row-open{align-items:center}
+.goal-add-progress{display:grid;place-items:center;flex:none;width:52px;min-height:54px;margin-right:-10px;color:var(--accent)}
+.goal-add-progress svg{width:26px;height:26px}
+.goal-line.goal-once{padding:0;min-height:56px}
+.goal-once .row-open{align-items:center;padding-block:8px}
 .goal-mode{font-size:14px;margin-top:12px}
