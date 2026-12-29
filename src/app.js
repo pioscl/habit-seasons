@@ -205,11 +205,16 @@ const hiddenReward=r=>r.archived&&!rewardExhausted(state,r);
 function rewardRow(r,points){
  const short=r.cost-points;
  const once=isOneTimeReward(r);
- return `<li class="habit-row"><div class="row-open">${rewardIcon(r)}
- <span class="copy"><strong>${esc(r.name)}</strong>
- <small class="reward-price"><span>${r.cost.toLocaleString()} 分</span>${once?'<span class="reward-once">仅一次</span>':'<span class="reward-repeat-label">可重复兑换</span>'}</small></span></div>
- ${short>0?`<span class="sub">还差 ${short.toLocaleString()} 分</span>`:`<button class="text-btn" data-action="redeem" data-id="${r.id}" aria-label="兑换${esc(r.name)}">兑换</button>`}
- <button class="small-icon" data-action="edit-reward" data-id="${r.id}" aria-label="编辑${esc(r.name)}" title="编辑奖励">${icon('edit')}</button></li>`;
+ return `<li class="habit-row reward-row">
+  <button type="button" class="row-open" data-action="edit-reward" data-id="${r.id}" aria-haspopup="dialog" title="编辑奖励">
+   <span class="sr-only">编辑奖励</span>${rewardIcon(r)}
+   <span class="copy"><strong>${esc(r.name)}</strong>
+    <small class="reward-price"><span>${r.cost.toLocaleString()} 分</span>${once?'<span class="reward-once">仅一次</span>':'<span class="sr-only">可重复兑换</span>'}</small>
+   </span>
+   ${short>0?`<span class="sub">还差 ${short.toLocaleString()} 分</span>`:''}
+  </button>
+  ${short>0?'':`<button type="button" class="text-btn" data-action="redeem" data-id="${r.id}" aria-label="兑换${esc(r.name)}" aria-haspopup="dialog">兑换</button>`}
+ </li>`;
 }
 function redemptionRow(record){
  return `<li class="habit-row"><div class="row-open">${rewardIcon(record)}

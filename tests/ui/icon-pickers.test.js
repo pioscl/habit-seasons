@@ -60,11 +60,11 @@ test('habit, goal and reward icon pickers',async t=>{
   get('#cost').value='5';submit();
   assert.equal(state().rewards[0].icon,'giftCard');
   assert.equal(get('.habit-row .habit-icon svg').outerHTML,art);
-  get('.small-icon[data-action="edit-reward"]').click();
+  get('.row-open[data-action="edit-reward"]').click();
   type('一杯咖啡');selected('giftCard','购物卡','购物');
   tab('购物');pick('skipPass');submit();
   assert.equal(state().rewards[0].icon,'skipPass');
-  get('.small-icon[data-action="edit-reward"]').click();
+  get('.row-open[data-action="edit-reward"]').click();
   selected('skipPass','豁免卡','购物');
   pick('giftCard');type('电影礼物');selected('giftCard','购物卡','购物');submit();
   const before=balance(state());
@@ -120,7 +120,7 @@ test('habit, goal and reward icon pickers',async t=>{
   const raw=JSON.stringify(before);
   localStorage.setItem(LOCAL_DATA_KEY,raw);
   window.dispatchEvent(new window.StorageEvent('storage',{key:LOCAL_DATA_KEY,newValue:raw}));
-  const edit=()=>get('.small-icon[data-action="edit-reward"]').click();
+  const edit=()=>get('.row-open[data-action="edit-reward"]').click();
   edit();
   assert.equal(get('[data-icon-name]').textContent,'露营');
   assert.equal(get('.icon-categories [aria-pressed=true]').textContent,'购物');
