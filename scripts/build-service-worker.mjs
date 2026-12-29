@@ -32,10 +32,12 @@ export async function buildServiceWorker() {
     hash.update(file).update('\0').update(await readFile(join(outputDirectory, file)));
   }
   const version = 'build-' + hash.digest('hex').slice(0, 16);
-  const assets = ['./', ...files.map(file => './' + file)];
+  const shell = await readFile(join(outputDirectory, 'index.html'), 'utf8');
+  const assets = files.filter(file => file !== 'index.html').map(file => './' + file);
   const worker = template
     .replace('__BUILD_VERSION__', version)
-    .replace('__PRECACHE_ASSETS__', JSON.stringify(assets));
+    .replace('__PRECACHE_ASSETS__', JSON.stringify(assets))
+    .replace('__APP_HTML__', () => JSON.stringify(shell));
 
   await writeFile(join(outputDirectory, 'sw.js'), worker);
   return {version, assetCount: assets.length};
