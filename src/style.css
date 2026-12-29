@@ -161,10 +161,11 @@ details[open]>summary svg{transform:rotate(90deg)}
 .archived-reward{display:flex;align-items:center;gap:10px}
 .reward-price,.reward-note{display:flex;align-items:center;gap:7px}
 .reward-once{color:#995016;font-size:12px;white-space:nowrap}
-.reward-repeat-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .reward-note svg,.reward-terms svg{width:17px;height:17px}
 .reward-note{font-size:14px;color:var(--muted);margin-top:8px}
-[data-action=redeem]{min-width:44px}
+.habit-row.reward-row{align-items:stretch;column-gap:0}
+.reward-row>[data-action=redeem]{min-width:56px;justify-content:flex-end}
 .section-tabs{display:flex;gap:26px;border-bottom:1px solid var(--line);margin-bottom:6px}
 .section-tabs button{position:relative;font-size:14px;color:var(--muted);min-height:46px}
 .section-tabs button.selected{color:var(--accent);font-weight:600}

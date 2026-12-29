@@ -39,11 +39,35 @@ test('reward redemption modes',async t=>{
   const value=get('.habit-row .reward-price');
   assert.equal(value.firstElementChild.textContent,cost+' 分');
   const once=label==='仅限一次';
-  const mark=get('.reward-price '+(once?'.reward-once':'.reward-repeat-label'));
+  const mark=get('.reward-price '+(once?'.reward-once':'.sr-only'));
   assert.equal(mark.textContent,once?'仅一次':label);
   assert.equal(value.querySelectorAll('.reward-once').length,once?1:0);
   assert.equal(value.querySelector('svg'),null);
  };
+
+ await t.test('row content edits the correct reward and only the separate redeem button opens confirmation',()=>{
+  const s=funded();
+  const coffee=saveReward(s,{name:'咖啡',cost:50});
+  const pass=saveReward(s,{name:'购物卡',cost:200});
+  reset(s);
+  const row=get('.reward-row');
+  assert.equal(row.querySelector('.small-icon'),null);
+  assert.equal(row.querySelectorAll('button').length,2);
+  for(const selector of ['.habit-icon svg','strong','.reward-price span','.row-open']){
+   get('.reward-row '+selector).dispatchEvent(new window.MouseEvent('click',{bubbles:true}));
+   assert.equal(get('#reward-form').dataset.id,coffee.id);
+   assert.equal(document.querySelector('[data-action="confirm-redeem"]'),null);
+   act('close');
+  }
+  get('.reward-row .sub').click();
+  assert.equal(get('#reward-form').dataset.id,pass.id);
+  act('close');
+  get('.reward-row > [data-action="redeem"]').click();
+  assert.equal(document.querySelector('#reward-form'),null);
+  get('[data-action="confirm-redeem"]');
+  act('close');
+  assert.deepEqual(state(),s);
+ });
 
  await t.test('default stays available, each confirmation spends exactly once, and history keeps the price',()=>{
   reset(funded());act('edit-reward');
