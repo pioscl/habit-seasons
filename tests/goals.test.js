@@ -2,7 +2,7 @@ import {populatedState} from './fixtures.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validate,upgrade,balance,today,startCycle,checkIn,undoCheckIn,redeem} from '../src/model.js';
-import {createGoal,addGoalProgress,editGoalProgress,changeGoalStatus,changeGoalDeadline,changeGoalIcon,saveGoalMilestone,deleteGoalMilestone,goalProgress,goalEarned,goalPercent,milestoneReached} from '../src/goal-model.js';
+import {changeGoalMode,setGoalCompleted,createGoal,addGoalProgress,editGoalProgress,changeGoalStatus,changeGoalDeadline,changeGoalIcon,saveGoalMilestone,deleteGoalMilestone,goalProgress,goalEarned,goalPercent,milestoneReached} from '../src/goal-model.js';
 const fields=()=>({title:'LeetCode 100 道',targetValue:100,unit:'题',completionPoints:500,deadline:null,milestones:[{percentage:25,points:50},{percentage:50,points:100},{percentage:80,points:150}]});
 function setup(overrides={}){const s=populatedState(),g=createGoal(s,{...fields(),...overrides});return {s,id:g.id}}
 const goal=(s,id)=>s.goals.find(g=>g.id===id);
@@ -121,5 +121,48 @@ test('goal icons survive backups, accept legacy goals, and never alter completed
  for(const icon of ['unknown','__proto__',null,42,['book']]){
   unchanged(s,()=>changeGoalIcon(s,id,icon));unchanged(s,()=>createGoal(s,{...fields(),icon}));
   const corrupt=structuredClone(s);corrupt.goals[0].icon=icon;assert.throws(()=>upgrade(corrupt));
+ }
+});
+
+test('one-step goals grant once, support undo and respect spent points',()=>{
+ const s=populatedState();
+ const {id}=createGoal(s,{title:'上岸',mode:'once',completionPoints:300});
+ unchanged(s,()=>addGoalProgress(s,id,1));
+ unchanged(s,()=>saveGoalMilestone(s,id,{percentage:50,points:10}));
+ changeGoalStatus(s,id,'paused');
+ unchanged(s,()=>setGoalCompleted(s,id,true));
+ changeGoalStatus(s,id,'active');
+ assert.equal(setGoalCompleted(s,id,true).pointsDelta,300);
+ unchanged(s,()=>setGoalCompleted(s,id,true));
+ unchanged(s,()=>changeGoalMode(s,id,'progress',5,'部'));
+ unchanged(s,()=>editGoalProgress(s,id,goal(s,id).progressEvents[0].id,0.5));
+ assert.equal(setGoalCompleted(s,id,false).pointsDelta,-300);
+ assert.equal(balance(s),0);
+ unchanged(s,()=>setGoalCompleted(s,id,false));
+ setGoalCompleted(s,id,true);
+ redeem(s,s.rewards[0].id);
+ unchanged(s,()=>setGoalCompleted(s,id,false));
+ assert.deepEqual(upgrade(JSON.parse(JSON.stringify(s))),s);
+});
+
+test('legacy targets convert only without progress or milestones',()=>{
+ const {s,id}=setup({milestones:[]});
+ delete goal(s,id).history[0].mode;
+ delete goal(s,id).mode;
+ validate(s);
+ changeGoalMode(s,id,'once');
+ setGoalCompleted(s,id,true);
+ assert.equal(balance(s),500);
+ setGoalCompleted(s,id,false);
+ changeGoalMode(s,id,'progress',20,'部');
+ assert.deepEqual(upgrade(JSON.parse(JSON.stringify(s))),s);
+ addGoalProgress(s,id,1);
+ unchanged(s,()=>changeGoalMode(s,id,'once'));
+ const locked=setup();
+ unchanged(locked.s,()=>changeGoalMode(locked.s,locked.id,'once'));
+ for(const mutate of [g=>g.mode='once',g=>g.targetValue=21,g=>g.history[1].from='once']){
+  const bad=structuredClone(s);
+  mutate(goal(bad,id));
+  assert.throws(()=>validate(bad));
  }
 });

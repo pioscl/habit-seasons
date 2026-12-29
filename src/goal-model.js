@@ -25,13 +25,17 @@ function makeMilestone(input){
 }
 export function createGoal(state,fields){
  ensure(fields&&textValid(fields.title,60),'请填写不超过 60 字的目标标题。');
+ ensure(fields.mode===undefined||['once','progress'].includes(fields.mode),'完成方式无效。');
+ // One-step goals use the existing settlement ledger with one full-value event.
+ if(fields.mode==='once')fields={...fields,targetValue:1,unit:'次'};
  ensure(positive(fields.targetValue),'总进度须为正数，最多 6 位小数，上限 10 亿。');
  ensure(textValid(fields.unit,12),'请填写不超过 12 字的单位，如题、页、km。');
  ensure(rewardValid(fields.completionPoints),'完成奖励须为 0–1,000,000 的整数。');
  const deadline=fields.deadline||null;ensure(deadlineValid(deadline),'截止日期无效。');
  ensure(Array.isArray(fields.milestones||[])&&(fields.milestones||[]).length<=50,'最多设置 50 个里程碑。');
  const at=now(),goal={id:uid(),title:fields.title.trim(),icon:fields.icon===undefined?'target':fields.icon,targetValue:fields.targetValue,unit:fields.unit.trim(),completionPoints:fields.completionPoints,deadline,status:'active',createdAt:at,completedAt:null,progressEvents:[],milestones:(fields.milestones||[]).map(makeMilestone),history:[]};
- goal.history.push(event('created',at,{targetValue:goal.targetValue,completionPoints:goal.completionPoints,deadline}));
+ goal.mode=fields.mode||'progress';
+ goal.history.push(event('created',at,{mode:goal.mode,targetValue:goal.targetValue,completionPoints:goal.completionPoints,deadline}));
  validateGoals({goals:[goal]});ensure(state.goals.length<10000,'目标数量已达上限，请先导出备份。');state.goals.push(goal);return goal;
 }
 function setStatus(goal,status,reason,at){
@@ -65,9 +69,33 @@ function updateGoal(state,id,change){
  validateGoals({goals:[goal]});state.goals[index]=goal;
  return {goalId:id,pointsDelta,status:goal.status};
 }
+export function canChangeGoalMode(goal){
+ return !goal.progressEvents.length&&!goal.milestones.length;
+}
+export function changeGoalMode(state,id,mode,targetValue,unit){
+ return updateGoal(state,id,(goal,at)=>{
+  ensure(canChangeGoalMode(goal),'已有进度或里程碑，不能切换完成方式。');
+  const from=goal.mode||'progress';
+  ensure(['once','progress'].includes(mode)&&mode!==from,'完成方式无效。');
+  if(mode==='progress'){
+   ensure(positive(targetValue)&&textValid(unit,12),'请填写有效的总进度和单位。');
+   goal.targetValue=targetValue;goal.unit=unit.trim();
+  }
+  goal.mode=mode;
+  goal.history.push(event('mode',at,{from,to:mode,targetValue:goal.targetValue}));
+ });
+}
+export function setGoalCompleted(state,id,done){
+ return updateGoal(state,id,(goal,at)=>{
+  ensure(goal.mode==='once'&&typeof done==='boolean'&&goal.status===(done?'active':'completed'),'当前目标无法执行此操作。');
+  const value=goal.targetValue;
+  goal.progressEvents=done?[{id:uid(),value,originalValue:value,createdAt:at,edits:[]}]:[];
+ });
+}
 export function addGoalProgress(state,id,value){
  ensure(positive(value),'进度必须为正数，最多 6 位小数。');
  return updateGoal(state,id,(goal,at)=>{
+  ensure(goal.mode!=='once','一次完成的目标不支持进度和里程碑。');
   ensure(goal.status==='active','请先恢复目标，再添加进度。');
   ensure(goal.progressEvents.length<100000,'进度记录数量已达上限。');
   goal.progressEvents.push({id:uid(),value,originalValue:value,createdAt:at,edits:[]});
@@ -76,6 +104,7 @@ export function addGoalProgress(state,id,value){
 export function editGoalProgress(state,id,eventId,value){
  ensure(positive(value),'进度必须为正数，最多 6 位小数。');
  return updateGoal(state,id,(goal,at)=>{
+  ensure(goal.mode!=='once','一次完成的目标不支持进度和里程碑。');
   const progress=goal.progressEvents.find(p=>p.id===eventId);ensure(progress,'进度记录不存在。');
   if(progress.value===value)return;
   ensure(progress.edits.length<10000,'该记录的修改次数已达上限。');
@@ -101,6 +130,7 @@ export function changeGoalDeadline(state,id,deadline){
 export function saveGoalMilestone(state,id,fields,milestoneId=null){
  const candidate=makeMilestone(fields);
  return updateGoal(state,id,goal=>{
+  ensure(goal.mode!=='once','一次完成的目标不支持进度和里程碑。');
   if(milestoneId){
    const milestone=goal.milestones.find(m=>m.id===milestoneId);ensure(milestone,'里程碑不存在。');
    ensure(!milestone.firstReachedAt,'已达成过的里程碑已锁定，不能修改。');
@@ -132,6 +162,9 @@ export function validateGoals(state){
    total+=quantityUnits(progress.value);ensure(Number.isSafeInteger(total)&&total<=quantityUnits(goal.targetValue),'进度超过目标总量。');
   }
   validList(goal.milestones,50,'目标里程碑无效。');
+  if(goal.mode==='once'){
+   ensure(!goal.milestones.length&&goal.progressEvents.length<=1&&goal.progressEvents.every(p=>p.value===goal.targetValue&&!p.edits.length),'一次完成目标的记录无效。');
+  }
   const percentages=new Set();
   for(const milestone of goal.milestones){
    ensure(positive(milestone.percentage)&&milestone.percentage<100&&!percentages.has(milestone.percentage)&&rewardValid(milestone.points),'里程碑百分比须唯一、大于 0 且小于 100，积分须为非负整数。');percentages.add(milestone.percentage);
@@ -139,13 +172,18 @@ export function validateGoals(state){
   }
   validList(goal.history,100000,'目标历史无效。');
   const first=goal.history[0];
-  ensure(first?.type==='created'&&first.at===goal.createdAt&&first.targetValue===goal.targetValue&&first.completionPoints===goal.completionPoints&&deadlineValid(first.deadline),'目标创建记录无效，总进度和完成奖励不可改写。');
+  ensure(first?.type==='created'&&first.at===goal.createdAt&&positive(first.targetValue)&&first.completionPoints===goal.completionPoints&&deadlineValid(first.deadline),'目标创建记录无效，总进度和完成奖励不可改写。');
+  let mode=first.mode===undefined?'progress':first.mode,target=first.targetValue;
+  ensure(['once','progress'].includes(mode),'完成方式无效。');
   let status='active',deadline=first.deadline,completedAt=null,completionPaid=false,rewardTotal=0;
   const awards=new Set(),firstReached=new Map();
   for(const history of goal.history){
    ensure(timeValid(history.at),'目标历史时间无效。');
    if(history===first)continue;
-   if(history.type==='status'){
+   if(history.type==='mode'){
+    ensure(history.from===mode&&history.to===(mode==='once'?'progress':'once')&&positive(history.targetValue)&&(history.to!=='once'||history.targetValue===target)&&status!=='completed'&&!awards.size&&!completionPaid,'完成方式历史无效。');
+    mode=history.to;target=history.targetValue;
+   }else if(history.type==='status'){
     ensure(history.from===status&&Object.hasOwn(transitions,history.to),'目标状态历史不连续。');
     ensure(history.reason==='manual'?transitions[status].includes(history.to):history.reason==='progress'&&((history.to==='completed'&&status!=='completed')||(status==='completed'&&history.to==='active')),'目标状态变更无效。');
     status=history.to;completedAt=status==='completed'?history.at:null;
@@ -165,6 +203,7 @@ export function validateGoals(state){
     ensure(delta===history.delta&&(history.changes.length>0||history.completion),'目标积分流水不一致。');rewardTotal+=delta;
    }else ensure(false,'目标历史类型无效。');
   }
+  ensure(mode===(goal.mode===undefined?'progress':goal.mode)&&target===goal.targetValue,'目标总量或完成方式与历史不一致。');
   ensure(status===goal.status&&deadline===goal.deadline&&completedAt===goal.completedAt,'目标信息与历史不一致。');
   const completed=total===quantityUnits(goal.targetValue);
   ensure((goal.status==='completed')===completed&&completionPaid===completed,'目标完成状态或奖励不一致。');

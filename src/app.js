@@ -503,7 +503,7 @@ function clearLocalData(){
 }
 function download(content,filename){const url=URL.createObjectURL(new Blob([content],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 let pendingImport=null;
-const goalUI=createGoalUI({getState:()=>state,commit,modal,close,toast,esc,icon,iconPicker,head,render,navigate:()=>{page='goals'},confirm});
+const goalUI=createGoalUI({getState:()=>state,commit,modal,close,toast,esc,icon,iconPicker,choiceField,head,render,navigate:()=>{page='goals'},confirm});
 const activityUI=createActivityUI({getState:()=>state,commit,modal,close,toast,esc,icon,empty,addAction});
 const actions={
  'select-day':day=>{
@@ -645,6 +645,12 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('change',async e=>{
  const field=e.target;
+ if(field.name==='goalMode'){
+  for(const section of field.form.querySelectorAll('[data-progress-only]')){
+   section.hidden=field.value==='once';
+   for(const input of section.querySelectorAll('input'))input.disabled=section.hidden;
+  }
+ }
  if(field.name==='frequency'){
   document.querySelector('#weekday-fields').hidden=field.value!=='weekdays';
   document.querySelector('#weekly-fields').hidden=field.value!=='weekly';
