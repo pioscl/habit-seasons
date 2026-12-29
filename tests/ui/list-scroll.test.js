@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {setupDOM} from './dom.js';
+import {populatedState} from '../fixtures.js';
+import {LOCAL_DATA_KEY} from '../../src/local-data.js';
+import {startCycle,today,saveReward,createActivity} from '../../src/model.js';
+import {createGoal} from '../../src/goal-model.js';
+
+test('main tabs keep controls outside the scroll area and restore only the same list',async t=>{
+ const {document}=setupDOM(t);
+ const s=populatedState();
+ startCycle(s,s.templates[0].id,today(),today());
+ createGoal(s,{title:'阅读',targetValue:20,unit:'页',completionPoints:1});
+ createActivity(s,'换被套');
+ saveReward(s,{name:'一杯咖啡',cost:5});
+ localStorage.setItem(LOCAL_DATA_KEY,JSON.stringify(s));
+ await import('../../src/app.js');
+
+ const get=selector=>{const node=document.querySelector(selector);assert.ok(node,selector);return node};
+ const page=name=>get('.nav [data-page="'+name+'"]').click();
+ const act=name=>get('[data-action="'+name+'"]').click();
+ const list=()=>get('.page-list');
+ for(const [name,row] of [['home','.habit-row'],['templates','.habit-row'],['goals','.goal-line'],['history','.activity-list'],['gift','.habit-row']]){
+  page(name);
+  get('.list-header .page-head');
+  get('.list-header '+(name==='home'?'.week-strip':'.section-tabs'));
+  get('.page-list '+row);
+  assert.equal(list().scrollTop,0);
+  list().scrollTop=120;
+  if(name==='home'){
+   get('.list-header .list-tools');
+   act('check');
+   assert.equal(list().scrollTop,120);
+  }
+ }
+ get('.list-header .metrics');
+ act('redeem');act('confirm-redeem');
+ assert.equal(list().scrollTop,120);
+ act('reward-history');
+ assert.equal(list().scrollTop,0);
+ assert.match(list().textContent,/一杯咖啡/);
+ list().scrollTop=100;
+ act('reward-shop');
+ assert.equal(list().scrollTop,0);
+ list().scrollTop=60;
+ page('gift');
+ assert.equal(list().scrollTop,0);
+ get('.topbar-settings').click();
+ assert.equal(document.querySelector('.list-page, .page-list'),null);
+});
