@@ -16,7 +16,7 @@ test('the activity icon picker follows names until a manual choice and preserves
  const submit=()=>get('[data-activity-form]').requestSubmit();
  const saved=()=>JSON.parse(localStorage.getItem(LOCAL_DATA_KEY)).activities[0];
  get('[data-page="history"]').click();act('activity-new');
- assert.equal(document.querySelectorAll('.activity-art [data-icon-group]').length,5);
+ assert.equal(document.querySelectorAll('.activity-art [data-icon-group]').length,6);
  assert.equal(document.querySelectorAll('.activity-art [data-icon-group]:not([hidden]) input').length,8);
  type('换被套');assert.equal(selected(),'bedding');assert.equal(group(),'换洗');
  type('清洗扫地机器人');assert.equal(selected(),'vacuum');assert.equal(group(),'家电');
@@ -38,4 +38,15 @@ test('the activity icon picker follows names until a manual choice and preserves
  get('.activity-art summary').click();pick('toothbrush');type('洗牙');
  assert.equal(selected(),'toothbrush');
  act('close');act('activity-new');type('换电池');assert.equal(selected(),'battery');
+ type('交电费');assert.equal(group(),'缴费');assert.equal(selected(),'powerBill');
+ type('充话费');assert.equal(get('.activity-icon-name').textContent,'话费');
+ get('.activity-art summary').click();tab('清洁');tab('缴费');pick('gasBill');
+ type('缴费');assert.equal(selected(),'gasBill');submit();
+ const bill=()=>JSON.parse(localStorage.getItem(LOCAL_DATA_KEY)).activities.find(item=>item.name==='缴费');
+ assert.equal(bill().icon,'gasBill');
+ get('[data-action="activity-detail"][data-id="'+bill().id+'"]').click();
+ act('detail-options');act('activity-edit');
+ assert.equal(group(),'缴费');assert.equal(selected(),'gasBill');
+ get('.activity-art summary').click();pick('waterBill');submit();
+ assert.equal(bill().icon,'waterBill');
 });
