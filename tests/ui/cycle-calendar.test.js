@@ -18,6 +18,9 @@ test('cycle details show four aligned weeks, earned history highlighting and the
  await import('../../src/app.js');
  document.querySelector('[data-action="habit-view"][data-id="detail"]').click();
  document.querySelector(`[data-action="detail"][data-id="${c.id}"]`).click();
+ const calendar=()=>document.querySelector('.record-calendar');
+ assert.equal(calendar().open,false);
+ calendar().querySelector('summary').click();
  const weeks=[...document.querySelectorAll('.cycle-calendar-week')];
  assert.equal(document.querySelector('#cycle-calendar-title').textContent,'最近 4 周');
  assert.equal(weeks.length,4);assert.equal(document.querySelectorAll('.cycle-calendar-day').length,28);
@@ -42,7 +45,7 @@ test('cycle details show four aligned weeks, earned history highlighting and the
  assert.equal(range(),'2026.10.26 — 2026.11.22');assert.equal(document.querySelector('.cycle-calendar-section .meta').textContent,'4 次记录');
  assert.equal(document.querySelectorAll('.cycle-calendar-day.hit').length,4);assert.equal(document.querySelectorAll('.cycle-calendar-week.is-complete').length,2);
  assert.equal(button('previous').disabled,true);assert.equal(button('next').disabled,false);assert.equal(button('current').disabled,false);
- assert.equal(document.querySelector('#dialog').scrollTop,37);assert.equal(document.activeElement.className,'cycle-calendar-range');
+ assert.equal(calendar().open,true);assert.equal(document.querySelector('#dialog').scrollTop,37);assert.equal(document.activeElement.className,'cycle-calendar-range');
  button('previous').click();assert.equal(range(),'2026.10.26 — 2026.11.22');
  button('next').click();assert.equal(range(),'2026.11.02 — 2026.11.29');assert.equal(button('next').disabled,true);
  button('previous').click();button('current').click();assert.equal(range(),'2026.11.02 — 2026.11.29');
@@ -54,7 +57,7 @@ test('cycle details show four aligned weeks, earned history highlighting and the
  const withoutToday=structuredClone(s);withoutToday.checkins=withoutToday.checkins.filter(event=>event.date!=='2026-11-25');withoutToday.revision++;
  let changed=JSON.stringify(withoutToday);localStorage.setItem(LOCAL_DATA_KEY,changed);
  window.dispatchEvent(new window.StorageEvent('storage',{key:LOCAL_DATA_KEY,newValue:changed}));
- document.querySelector(`[data-action="detail"][data-id="${c.id}"]`).click();button('previous').click();
+ document.querySelector(`[data-action="detail"][data-id="${c.id}"]`).click();calendar().querySelector('summary').click();button('previous').click();
  document.querySelector('[data-action="record-check"]').click();
  assert.equal(range(),'2026.10.26 — 2026.11.22');assert.equal(JSON.parse(localStorage.getItem(LOCAL_DATA_KEY)).checkins.length,7);
 
@@ -62,9 +65,11 @@ test('cycle details show four aligned weeks, earned history highlighting and the
  const withoutYesterday=structuredClone(s);withoutYesterday.checkins=withoutYesterday.checkins.filter(event=>event.date!=='2026-11-24');withoutYesterday.revision+=2;
  changed=JSON.stringify(withoutYesterday);localStorage.setItem(LOCAL_DATA_KEY,changed);
  window.dispatchEvent(new window.StorageEvent('storage',{key:LOCAL_DATA_KEY,newValue:changed}));
- document.querySelector(`[data-action="detail"][data-id="${c.id}"]`).click();button('previous').click();
+ document.querySelector(`[data-action="detail"][data-id="${c.id}"]`).click();calendar().querySelector('summary').click();button('previous').click();
+ document.querySelector('.backfill-section summary').click();
  document.querySelector(`[data-action="backfill"][data-id="${c.id}/2026-11-24"]`).click();
  document.querySelector('[data-action="confirm-backfill"]').click();
+ assert.ok(calendar().open);
  assert.equal(range(),'2026.10.26 — 2026.11.22');assert.equal(JSON.parse(localStorage.getItem(LOCAL_DATA_KEY)).checkins.length,7);
 
  // Viewing the same period from history uses the same range and does not add editable day controls.
@@ -74,6 +79,7 @@ test('cycle details show four aligned weeks, earned history highlighting and the
  document.querySelector('[data-page="history"]').click();
  document.querySelector('[data-action="history-cycles"]').click();
  document.querySelector(`[data-action="detail"][data-id="${c.id}"]`).click();
+ calendar().querySelector('summary').click();
  assert.equal(document.querySelectorAll('.cycle-calendar-week').length,4);
  assert.equal(document.querySelectorAll('.cycle-calendar-week.is-complete').length,1);
  assert.equal(document.querySelectorAll('.cycle-calendar button').length,0);
@@ -120,6 +126,7 @@ test('cycle details show four aligned weeks, earned history highlighting and the
   recordButton.click();
   const backfill=document.querySelector(`[data-action="backfill"][data-id="${habit.id}/2026-11-26"]`);
   assert.match(backfill.getAttribute('aria-label'),/可补记额外打卡/);
+  document.querySelector('.backfill-section summary').click();
   backfill.click();document.querySelector('[data-action="confirm-backfill"]').click();
   assert.equal(wallet(),'70');
   assert.match(document.querySelector('.cycle-calendar-week.is-current .cycle-calendar-week-label').textContent,/3 \/ 3 · 额外 2 次/);

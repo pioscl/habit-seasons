@@ -67,10 +67,10 @@ test('last occurrence in the records page',async t=>{
   assert.match(get('.activity-log').textContent,/间隔 9 天/);
   assert.equal(get('.activity-since').textContent,'15 天前');
   action('activity-change-date');moveDate('2026-12-03');
-  assert.ok(get('[data-activity-form] [type="submit"]').disabled);
+  assert.ok(get('[form="activity-date-form"][type="submit"]').disabled);
   assert.match(get('#form-error').textContent,/已经记过/);
   moveDate('2026-12-23');
-  assert.equal(get('[data-activity-form] [type="submit"]').disabled,false);
+  assert.equal(get('[form="activity-date-form"][type="submit"]').disabled,false);
   submit();
   assert.match(get('.activity-log').textContent,/间隔 20 天/);
   assert.equal(get('.activity-since').textContent,'4 天前');
@@ -90,10 +90,11 @@ test('last occurrence in the records page',async t=>{
   assert.equal(get('.activity-since').textContent,'昨天');
   action('activity-detail');action('activity-backfill');
   assert.equal(get('#activity-date').value,'2026-12-26');
-  action('close');
+  click('.compact-head [data-action="activity-detail"]');
+  assert.ok(get('.activity-log'));action('close');
   action('activity-new');get('#activity-name').value='洗鞋子';moveDate('2026-12-05');submit();
   assert.equal(get('.activity-list strong').textContent,'洗鞋子');
-  action('activity-detail');action('activity-edit');
+  action('activity-detail');assert.ok(get('#detail-options').hidden);action('detail-options');action('activity-edit');
   get('#activity-name').value='<img src=x>';submit();action('close');
   assert.equal(get('.activity-list strong').textContent,'<img src=x>');
   assert.equal(document.querySelector('.activity-list img'),null);
@@ -120,7 +121,7 @@ test('last occurrence in the records page',async t=>{
   await new Promise(resolve=>setImmediate(resolve));
   assert.match(dialog.textContent,/2 个事项/);action('confirm-import');
   assert.deepEqual(state().activities,before.activities);
-  page('history');action('activity-detail');action('activity-edit');action('activity-delete');
+  page('history');action('activity-detail');action('detail-options');action('activity-delete');
   assert.match(dialog.textContent,/全部 1 次/);
   action('activity-confirm-delete');assert.equal(state().activities.length,1);
  });

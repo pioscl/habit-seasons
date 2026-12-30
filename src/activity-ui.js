@@ -38,8 +38,7 @@ export function createActivityUI({getState,commit,modal,close,toast,esc,icon,emp
    return `<li>
     <button class="row-open" data-action="activity-detail" data-id="${id}" aria-haspopup="dialog" aria-label="${name}，${date?when+'，'+exact:exact}，查看记录和补记">
      <span class="habit-icon">${icon(item.icon)}</span>
-     <span class="copy"><strong>${name}</strong><small>${date?`<time datetime="${date}">${exact}</time>`:exact}</small></span>
-     ${date?`<span class="activity-since">${when}</span>`:''}
+     <span class="copy"><strong>${name}</strong><small>${date?`<span class="activity-since">${when}</span> · <time datetime="${date}">${exact}</time>`:exact}</small></span>
     </button>
     <button class="activity-quick" data-action="${done?'activity-undo':'activity-today'}" data-id="${id}" aria-label="${done?'撤销'+name+'今天的记录':'记录今天'+name}"><span>${done?'撤销':'记今天'}</span></button>
    </li>`;
@@ -48,14 +47,15 @@ export function createActivityUI({getState,commit,modal,close,toast,esc,icon,emp
 
  function itemForm(id){
   const item=id?get(id):null,selected=item?.icon||'home';
-  modal(item?'编辑事项':'新建事项',`<form data-activity-form="item" data-id="${id||''}">
+  modal(item?'编辑事项':'新建事项',`<form id="activity-item-form" data-activity-form="item" data-id="${id||''}">
    <label for="activity-name">事项名称</label>
    <input id="activity-name" name="name" maxlength="60" autocomplete="off" required placeholder="例如，换被套" value="${esc(item?.name||'')}">
    ${item?'':dateInput('上次做的日期',today(),today())}
    <details class="activity-art"><summary>事项图标<span id="selected-icon">${icon(selected)}</span><span class="activity-icon-name" data-icon-name>${ACTIVITY_ICONS[selected]}</span></summary>
     <fieldset aria-label="事项图标">${iconChoices(selected,ACTIVITY_ICON_GROUPS,ACTIVITY_ICONS)}</fieldset>
    </details>
-   <div class="modal-actions">${item?`<button type="button" class="btn danger" data-action="activity-delete" data-id="${id}">删除事项</button>`:''}
+   <div class="modal-actions">
+    ${item?`<button type="button" data-action="activity-detail" data-id="${id}">返回</button>`:''}
     <button type="submit" class="btn">${item?'保存修改':'保存记录'}</button>
    </div>
   </form>`);
@@ -72,18 +72,23 @@ export function createActivityUI({getState,commit,modal,close,toast,esc,icon,emp
    const previous=dates[i+1];
    return `<li><button data-action="activity-change-date" data-id="${id}/${date}" aria-label="修改或删除 ${calendarLabel(date,now)} 的记录">
     <time datetime="${date}">${calendarLabel(date,now)}</time>
-    <small>${previous?'间隔 '+daysBetween(date,previous)+' 天':'首次记录'}</small>${icon('edit')}
+    <small>${previous?'间隔 '+daysBetween(date,previous)+' 天':'首次记录'}</small>${icon('chevron-right')}
    </button></li>`;
-  }).join('');
-  modal(item.name,`<div class="activity-info">
-   <span>${dates.length?'上次 · '+elapsed(dates[0],now):'暂无记录'}</span>
-   <button class="text-btn" data-action="activity-edit" data-id="${id}">${icon('edit')}编辑事项</button>
-  </div>
-  <div class="modal-actions activity-actions">
-   ${dates[0]===now?'':`<button class="btn" data-action="activity-today" data-id="${id}">记今天</button>`}
-   <button class="btn secondary" data-action="activity-backfill" data-id="${id}">补记其他日期</button>
-  </div>
-  ${dates.length?`<h3 class="group-label">全部记录 <small>${dates.length} 次</small></h3><ul class="activity-log">${logs}</ul>`:''}`);
+  });
+  const recent=logs.slice(0,3).join('');
+  modal(item.name,`<div class="row detail-outcome">
+    <button class="text-btn" data-action="activity-backfill" data-id="${id}">${icon('calendar')}补记</button>
+    ${dates[0]===now?`<span class="detail-done">${icon('check')}今天已记录</span>`:`<button class="btn detail-cta" data-action="activity-today" data-id="${id}">${icon('check')}记今天</button>`}
+   </div>
+   <div id="detail-options" hidden>
+    <div class="management-row">
+     <button data-action="activity-edit" data-id="${id}">编辑事项</button>
+     <button class="remove-link" data-action="activity-delete" data-id="${id}">删除事项</button>
+    </div>
+   </div>
+   ${recent?`<ul class="activity-log">${recent}</ul>`:''}
+   ${logs.length>3?`<details class="sheet-fold"><summary>更早记录 <span class="sub">${logs.length-3} 次</span></summary><ul class="activity-log">${logs.slice(3).join('')}</ul></details>`:''}`,
+   {art:item.icon,caption:`<span>${dates.length?'上次 · '+elapsed(dates[0],now):'暂无记录'}</span>${dates.length?`<span>共 ${dates.length} 次</span>`:''}`});
  }
 
  function dateForm(key){
@@ -91,11 +96,12 @@ export function createActivityUI({getState,commit,modal,close,toast,esc,icon,emp
   const max=previous?today():shiftDate(today(),-1);
   const value=previous||latestMissingDay(item.dates,max);
   const title=previous?'修改日期':'补记';
-  modal(title,`<form data-activity-form="date" data-id="${id}" data-previous="${previous||''}">
+  modal(title,`<form id="activity-date-form" data-activity-form="date" data-id="${id}" data-previous="${previous||''}">
    <p>${esc(item.name)}</p>
    ${dateInput('实际日期',value,max)}
    <div class="modal-actions">
-    ${previous?`<button type="button" class="btn danger" data-action="activity-delete-date" data-id="${key}">删除这次</button>`:`<button type="button" class="btn secondary" data-action="activity-detail" data-id="${id}">取消</button>`}
+    <button type="button" data-action="activity-detail" data-id="${id}">返回</button>
+    ${previous?`<button type="button" class="remove-link" data-action="activity-delete-date" data-id="${key}">删除这次</button>`:''}
     <button class="btn" type="submit">${previous?'保存修改':'保存补记'}</button>
    </div>
   </form>`);
@@ -103,7 +109,7 @@ export function createActivityUI({getState,commit,modal,close,toast,esc,icon,emp
   input.addEventListener('change',()=>{
    const duplicate=input.value!==previous&&item.dates.includes(input.value);
    document.querySelector('#form-error').textContent=duplicate?'这一天已经记过了，请选择其他日期。':'';
-   input.form.querySelector('[type="submit"]').disabled=duplicate;
+   document.querySelector('[form="activity-date-form"][type="submit"]').disabled=duplicate;
   });
  }
 
@@ -119,7 +125,7 @@ export function createActivityUI({getState,commit,modal,close,toast,esc,icon,emp
   const [id,date]=key.split('/'),item=get(id);
   const title=undo?'撤销今天的记录？':date?'删除这次记录？':'删除事项？';
   const content=date?`将移除「${esc(item.name)}」在 ${calendarLabel(date,today())} 的记录，保留事项和其他日期。`:`将删除「${esc(item.name)}」和全部 ${item.dates.length} 次记录，无法撤销。`;
-  const cancel=undo?'close':date?'activity-change-date':'activity-edit';
+  const cancel=undo?'close':date?'activity-change-date':'activity-detail';
   modal(title,`<p>${content}</p><div class="modal-actions">
    <button class="btn secondary" data-action="${cancel}" data-id="${key}">取消</button>
    <button class="btn danger" data-action="activity-confirm-delete" data-id="${key}">${undo?'确认撤销':'确认删除'}</button>

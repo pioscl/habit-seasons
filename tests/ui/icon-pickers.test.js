@@ -33,7 +33,9 @@ test('habit, goal and reward icon pickers',async t=>{
   get('#start-form details summary').click();tab('运动');pick('elliptical');
   selected('elliptical','椭圆机','运动');submit();
   act('check');
-  page('templates');get('.small-icon[data-action="edit-template"]').click();
+  page('templates');
+  assert.equal(document.querySelector('.habit-row .small-icon'),null);
+  act('template-history');get('.detail-edit[data-action="edit-template"]').click();
   selected('elliptical','椭圆机','运动');pick('yoga');submit();
   assert.equal(state().templates[0].icon,'yoga');
   assert.equal(state().cycles[0].snapshot.icon,'elliptical');
@@ -44,7 +46,7 @@ test('habit, goal and reward icon pickers',async t=>{
   get('#goal-title').value='口语练习';get('#goal-target').value='30';get('#goal-unit').value='次';
   tab('学习');pick('mic');selected('mic','口语','学习');submit();
   assert.equal(state().goals[0].icon,'mic');
-  act('goal-icon');selected('mic','口语','学习');
+  act('detail-options');act('goal-icon');selected('mic','口语','学习');
   tab('成长');pick('trophy');submit();
   assert.equal(state().goals[0].icon,'trophy');
   act('close');

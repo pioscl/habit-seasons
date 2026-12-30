@@ -30,7 +30,6 @@ p{line-height:1.65}
 .text-btn,.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;font-weight:550;font-size:14px;color:var(--accent)}
 .text-btn svg,.btn svg{width:18px;height:18px;stroke-width:2}
 .btn{background:var(--accent);color:white;border:1px solid transparent;padding:10px 18px;border-radius:12px}
-.btn.full{width:100%}
 .btn.secondary{background:var(--wash);color:var(--ink)}
 .btn.outline{color:var(--accent);background:transparent;border-color:var(--thin)}
 .btn.danger{background:#fff0ef;color:var(--red)}
@@ -159,31 +158,39 @@ details[open]>summary svg{transform:rotate(90deg)}
 .history-row{padding:12px 0;overflow-wrap:anywhere}
 .history-row .row{margin-top:8px}
 .archived-reward{display:flex;align-items:center;gap:10px}
-.reward-price,.reward-note{display:flex;align-items:center;gap:7px}
 .reward-once{color:#995016;font-size:12px;white-space:nowrap}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .reward-note svg,.reward-terms svg{width:17px;height:17px}
-.reward-note{font-size:14px;color:var(--muted);margin-top:8px}
-.habit-row.reward-row{align-items:stretch;column-gap:0}
+.reward-note{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--muted);margin-top:8px}
+.reward-list .habit-row{flex-wrap:nowrap}
+.reward-list .reward-row{align-items:stretch;column-gap:0}
 .reward-row>[data-action=redeem]{min-width:56px;justify-content:flex-end}
+.reward-meta{display:flex;align-items:center;flex-wrap:wrap;gap:2px 9px;max-width:100%}
+.reward-cost{display:inline-flex;align-items:center;flex:none;gap:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.reward-meta .reward-cost{margin-left:-1px;font-weight:500}
+.reward-meta .reward-cost svg{width:16px;height:16px}
+.reward-short{flex:none;max-width:46%;text-align:right}
+.reward-short span{display:inline-block;max-width:100%}
+/* A trailing coin keeps all amounts flush right without padding shorter values. */
+.redemption .reward-cost{gap:4px;font-size:15px;font-weight:600;color:#39443d}
+.redemption .reward-cost svg{order:1;width:18px;height:18px}
 .section-tabs{display:flex;gap:26px;border-bottom:1px solid var(--line);margin-bottom:6px}
 .section-tabs button{position:relative;font-size:14px;color:var(--muted);min-height:46px}
 .section-tabs button.selected{color:var(--accent);font-weight:600}
 .section-tabs button.selected:after{left:0;right:0}
 
 /* Last occurrences use the same rows as habits, with a separate action for today. */
-.activity-list li,.activity-info,.activity-log button{display:flex;align-items:center;justify-content:space-between}
+.activity-list li,.activity-log button{display:flex;align-items:center;justify-content:space-between}
 .activity-list li{gap:clamp(14px,5vw,36px);min-height:80px}
 .activity-list li+li,.activity-log li+li{border-top:1px solid var(--line)}
 .activity-list .row-open{padding-block:15px}
 .activity-list .copy small{font-size:14px}
-.activity-since{flex:none;font-size:17px;line-height:1.3;font-weight:600;white-space:nowrap}
-.activity-quick{flex:none;font-weight:550;color:var(--accent);font-size:14px}
-.activity-quick span{display:grid;place-items:center;background:var(--soft);border-radius:9px;min-height:36px;min-width:68px}
-.activity-quick[data-action=activity-undo] span{background:var(--wash);color:var(--muted);font-weight:500}
-.activity-info{color:var(--muted);font-size:15px}
-.activity-actions{margin:10px 0 24px}
-.activity-actions .btn{font-size:15px;flex-basis:100px}
+.activity-since{font-weight:550;color:var(--ink)}
+.activity-quick{flex:none;font-weight:550;color:var(--accent);font-size:14px;min-width:56px;text-align:right}
+.activity-quick[data-action=activity-undo]{color:var(--muted);font-weight:500}
+.activity-log{border-top:1px solid var(--line);margin-top:16px}
+.sheet-fold .activity-log{margin:0;border:0}
+.activity-log li+li{border-top:1px solid var(--line)}
 .activity-art{margin-top:14px}
 .activity-art summary:after{margin-left:2px}
 .activity-art[open]>summary svg{transform:none}
@@ -195,13 +202,11 @@ details[open]>summary svg{transform:rotate(90deg)}
 .activity-log small{margin-left:auto;font-size:14px;white-space:nowrap}
 .activity-log svg{width:17px;color:var(--muted)}
 @media(hover:hover){
- .activity-quick:hover span{background:#d8f1e5}
+ .activity-quick:hover{color:var(--hover)}
  .activity-log button:hover,.activity-log button:hover svg{color:var(--accent)}
 }
 @media(max-width:370px){
  .activity-list li{gap:11px}
- .activity-since{font-size:15px}
- .activity-quick span{min-width:60px}
  .activity-list .copy small{font-size:13px}
  .activity-log button{font-size:14px;gap:6px}
 }
@@ -210,7 +215,7 @@ details[open]>summary svg{transform:rotate(90deg)}
 .metrics div:first-child strong{color:var(--accent)}
 .metrics span{color:var(--muted);display:block;font-size:13px;margin-bottom:5px}
 .metrics>div{min-width:0}
-.year-group{margin-top:26px}
+.year-group+.year-group{margin-top:26px}
 .history-link,.template-choice{width:100%}
 .empty{text-align:center;padding:clamp(60px,13vh,120px) 0}
 .empty>svg{width:39px;height:39px;color:var(--accent);margin-bottom:16px}
@@ -241,10 +246,17 @@ dialog::backdrop{background:#20292363}
 .modal-body{padding:0 26px 28px;font-size:14px}
 .modal-body p{font-size:14px;color:var(--muted);margin-bottom:12px}
 .modal-body>p:first-child{color:var(--ink);font-size:15px}
-.modal-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
-.modal-actions .btn{flex:1;padding-inline:10px;min-height:46px}
-.habit-delete-action{padding-top:18px;margin-top:22px;border-top:1px solid var(--line)}
-.habit-delete-confirmation .modal-actions .btn{flex-basis:150px}
+.modal-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin-top:18px}
+.modal-actions .btn{border-radius:24px;padding:0 18px;max-width:100%;min-height:44px}
+.modal-actions .btn.secondary{background:transparent;color:var(--muted);padding-inline:12px}
+.modal-actions .btn.danger{background:#fff0ef}
+.modal-actions .btn:only-child{background:none;color:var(--ink);padding-inline:0}
+.modal-actions .btn.danger:only-child{color:var(--red)}
+.management-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:50px}
+.management-row button,.remove-link{font-size:14px;font-weight:500}
+.management-row .remove-link,.remove-link{margin-left:auto;color:var(--red)}
+.template-choices{margin-bottom:4px;border-bottom:1px solid var(--line)}
+.template-history{border-top:1px solid var(--line)}
 .error{color:var(--red);font-size:14px;line-height:1.75;margin:14px 0}
 .error:empty{display:none}
 .form-note,.modal-body .form-note,.modal-body .record-context,.modal-body .cycle-rule-note,.modal-body .habit-plan-note{margin:10px 0 14px;font-size:13px;line-height:1.6}
@@ -280,8 +292,13 @@ fieldset legend{margin-top:0}
 .reward-terms :is(label,fieldset){margin-top:0}
 .reward-terms input[type=number]{padding-inline:8px}
 .reward-terms .choice-options span{display:flex;justify-content:center;gap:5px;min-height:46px}
-.reward-terms .form-note{margin:0;align-self:center}
-#selected-icon svg,.goal-icon-edit svg{width:24px;height:24px}
+.reward-mode-note{
+ display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;align-items:center;
+ gap:2px 5px;min-height:46px;font-size:13px;line-height:1.45;color:var(--muted);
+}
+.reward-mode-note span{grid-column:2}
+.reward-mode-note span:first-of-type{color:var(--ink);font-weight:500}
+#selected-icon svg{width:24px;height:24px}
 .extra{border-top:1px solid var(--line)}
 .extra:last-of-type{border-bottom:1px solid var(--line)}
 .extra[open]{padding-bottom:15px}
@@ -291,15 +308,24 @@ fieldset legend{margin-top:0}
 .cycle-bonus-toggle input:before{content:'';display:block;width:19px;height:19px;border-radius:100%;background:white}
 .cycle-bonus-toggle input:checked{background:var(--accent)}
 .cycle-bonus-toggle input:checked:before{transform:translateX(17px)}
-.record-heading{margin-bottom:18px}
-.record-heading .cycle-note{font-size:15px;color:var(--ink)}
-.record-section,.backfill-section{border-top:1px solid var(--line);padding-top:18px;margin-top:22px}
+.period-summary .cycle-note{margin:0 0 12px;color:var(--ink);font-size:14px}
+.period-amount{color:var(--muted)}
+.period-amount strong{color:var(--ink);font-size:25px;line-height:1.35;margin-right:3px}
+.period-amount b{color:var(--accent)}
+.period-action{margin:18px 0}
+.period-rules{padding-top:16px;font-weight:550}
+.period-summary .progress{margin:8px 0}
+.sheet-fold{border-top:1px solid var(--line)}
+.sheet-fold>summary{min-height:50px;font-size:15px}
+.sheet-fold[open]>summary{color:var(--accent)}
+.backfill-section[open]{padding-bottom:16px}
+.record-entries{border-top:1px solid var(--line)}
+.record-section{padding:10px 0 2px}
 .record-section-head{margin-bottom:8px}
 .record-section>.row{font-weight:550}
 .record-section p,.backfill-section p,.modal-body .cycle-calendar-note,.modal-body .cycle-calendar-range{font-size:13px;line-height:1.65}
 .record-section summary,.cycle-awards summary{font-weight:500}
 .backfill-section{scroll-margin-top:80px}
-.backfill-section h3{margin-bottom:5px}
 .backfill-week,.cycle-calendar-weekdays,.cycle-calendar-dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .backfill-day{display:flex;align-items:center;flex-direction:column;gap:6px;padding:9px 0;border-radius:7px;color:var(--accent);background:var(--soft);font-size:12px}
 .backfill-day strong{font-size:13px}
@@ -381,6 +407,7 @@ fieldset legend{margin-top:0}
  .check[aria-checked=false]:hover span,.week-strip button:not([aria-pressed=true]):hover b,.btn.secondary:hover,.btn.outline:hover{background:var(--soft)}
  .btn:not(.outline,.secondary,.danger):hover{background:var(--hover)}
  .btn.danger:hover{background:#ffe4e4}
+ .modal-actions .btn:only-child:hover{background:none;text-decoration:underline}
 }
 @media(prefers-reduced-motion:no-preference){
  .check.just-checked svg path{stroke-dasharray:24;animation:draw-tick .2s ease-out both}
@@ -464,6 +491,8 @@ fieldset legend{margin-top:0}
 @media(max-height:640px){
  .list-page .main{padding-top:0}
  .list-header :is(.page-head,.list-tools,.metrics){margin-block:0}
+ .list-header .section-tabs+.metrics{margin-block:14px 10px}
+ .list-header .section-tabs+.metrics span{margin-bottom:0}
  .list-header .metrics div{display:flex;align-items:baseline;gap:6px}
  .list-header .metrics strong{font-size:18px}
  dialog:has([data-activity-form="item"],#reward-form){max-height:96dvh}
@@ -517,3 +546,40 @@ fieldset legend{margin-top:0}
 #dialog :is(#goal-create-form,#goal-icon-form) .icon-categories{display:grid;grid-template-columns:repeat(4,1fr)}
 #dialog :is(#goal-create-form,#goal-icon-form) .icon-picker{grid-template-columns:repeat(4,minmax(0,1fr))}
 #reward-form .reward-terms{margin-top:16px}
+
+/* Shared detail sheets */
+.modal-head.detail-head{
+ display:grid;grid-template-columns:auto minmax(0,1fr) 44px 44px;
+ align-items:center;gap:2px 0;padding-block:22px 18px;
+}
+.detail-art{grid-row:1/3;align-self:start;display:flex;margin:5px 13px 0 0}
+.detail-art svg{width:36px;height:36px}
+.modal-head.detail-head h2{grid-area:1/2;font-size:20px;letter-spacing:-.02em}
+.detail-caption{grid-area:2/2;display:flex;align-items:center;gap:8px;flex-wrap:wrap;row-gap:0;font-size:13px;color:var(--muted)}
+.detail-caption span+span:before{content:'';display:inline-block;width:3px;height:3px;background:#abb4af;border-radius:50%;margin:0 8px 3px 0}
+.detail-more,.detail-edit,.detail-head .close{grid-area:1/3/3/4;justify-self:end;display:grid;place-items:center;min-width:44px;color:var(--muted);margin-right:-9px}
+.detail-head .close{grid-column:4}
+.detail-more{position:relative;isolation:isolate}
+.detail-more:before{content:'';position:absolute;inset:6px;background:var(--wash);border-radius:50%;z-index:-1}
+.detail-more[aria-expanded=true]{color:var(--accent)}
+.detail-more[aria-expanded=true]:before{background:var(--soft)}
+.detail-outcome{border-top:1px solid var(--line);padding-top:17px}
+.detail-payoff,.detail-payoff strong{display:inline-flex;align-items:center}
+.detail-payoff{gap:8px;color:var(--muted);flex-wrap:wrap;row-gap:3px;flex:1 1 104px}
+.detail-payoff strong{gap:4px;color:var(--ink);font-weight:600;font-size:16px;letter-spacing:-.02em;white-space:nowrap}
+.detail-payoff svg{width:19px;height:19px}
+.detail-cta{border-radius:24px;gap:5px;padding:0 18px;font-size:14px;transition:transform .15s ease,background .15s ease}
+.detail-cta svg{stroke-width:2.4}
+.detail-cta:active{transform:scale(.97)}
+#detail-options{margin-top:16px;border-top:1px solid var(--line)}
+.detail-done{display:inline-flex;align-items:center;gap:5px;font-weight:550;color:var(--accent)}
+.detail-done svg{width:18px;height:18px;stroke-width:2.4}
+.detail-edit svg{width:19px;height:19px}
+@media(hover:hover){
+ .detail-more:hover,.detail-edit:hover,.management-row button:not(.remove-link):hover{color:var(--accent)}
+}
+@media(max-width:360px){
+ .detail-art svg{width:30px;height:30px}
+ .detail-art{margin-right:9px}
+ .detail-cta{padding-inline:12px}
+}
