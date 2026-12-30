@@ -3,6 +3,7 @@ import {LOCAL_DATA_KEY,HABIT_VIEW_KEY,clearStoredData} from './local-data.js';
 import {dateField,initDatePickers,syncDateFields,closeDatePicker,validateDateFields} from './date-picker.js';
 import {createGoalUI} from './goal-ui.js';
 import {createActivityUI} from './activity-ui.js';
+import {bindSwipeNavigation} from './swipe-navigation.js';
 import {renderCycleCalendar,cycleCalendarNavigation,formatWeekProgress} from './cycle-calendar.js';
 import {cycleCheckInCounts} from './habit-math.js';
 import {deleteCycle,deleteTemplate,habitDeletionImpact} from './model.js';
@@ -788,6 +789,7 @@ document.addEventListener('submit',e=>{
   error.scrollIntoView?.({block:'nearest'});
  }
 });
+bindSwipeNavigation(el,dialog);
 // WebKit can match :focus-visible on a scroll region during touch scrolling.
 document.addEventListener('pointerdown',()=>document.body.classList.remove('keyboard-nav'),true);
 document.addEventListener('keydown',()=>document.body.classList.add('keyboard-nav'),true);
