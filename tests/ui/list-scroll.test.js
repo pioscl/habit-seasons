@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {setupDOM} from './dom.js';
 import {populatedState} from '../fixtures.js';
 import {LOCAL_DATA_KEY} from '../../src/local-data.js';
@@ -20,6 +21,25 @@ test('main tabs keep controls outside the scroll area and restore only the same 
  const page=name=>get('.nav [data-page="'+name+'"]').click();
  const act=name=>get('[data-action="'+name+'"]').click();
  const list=()=>get('.page-list');
+ await t.test('subtabs without a create button retain the action row height',()=>{
+  const style=document.createElement('style');
+  style.textContent=readFileSync(new URL('../../src/style.css',import.meta.url),'utf8');
+  document.head.append(style);
+  const minHeight=selector=>document.defaultView.getComputedStyle(get(selector)).minHeight;
+  for(const [name,first,...others] of [['templates','templates-active','templates-archived'],['history','history-last','history-cycles','history-completed']]){
+   page(name);
+   const actionHeight=minHeight('.page-head .page-action');
+   assert.ok(parseFloat(actionHeight)>0);
+   for(const tab of others){
+    act(tab);
+    assert.equal(document.querySelector('.page-head .page-action'),null);
+    assert.equal(minHeight('.list-header .page-head'),actionHeight,tab);
+   }
+   act(first);
+   get('.page-head .page-action');
+  }
+  style.remove();
+ });
  for(const [name,row] of [['home','.habit-row'],['templates','.habit-row'],['goals','.goal-line'],['history','.activity-list'],['gift','.habit-row']]){
   page(name);
   get('.list-header .page-head');
