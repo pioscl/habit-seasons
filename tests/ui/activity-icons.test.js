@@ -28,7 +28,7 @@ test('the activity icon picker follows names until a manual choice and preserves
  tab('家电');assert.equal(selected(),'spray');
  submit();assert.equal(saved().icon,'spray');
  const history=saved().dates;
- act('activity-detail');act('activity-edit');
+ act('activity-detail');act('detail-options');act('activity-edit');
  assert.equal(group(),'清洁');
  type('洗鞋子');assert.equal(selected(),'spray');
  get('.activity-art summary').click();tab('换洗');pick('sneaker');submit();

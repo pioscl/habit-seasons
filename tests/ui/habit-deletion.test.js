@@ -18,8 +18,8 @@ test('habit deletion requires explicit, current confirmation and persists consis
   const s=populatedState(),start=shiftDate(today(),future?3:0),c=startCycle(s,s.templates[0].id,start,start,{type:'daily'},{weeklyBonusPoints:bonus});
   if(!future)checkIn(s,c.id);return{s,c};
  };
- const openCycle=id=>{click('[data-page="home"]');click(action('habit-view','detail'));click(action('detail',id));click(action('delete-cycle',id))};
- const openTemplate=(id,archived=false)=>{click('[data-page="templates"]');click(action(archived?'templates-archived':'templates-active'));click(action('edit-template',id));click(action('delete-template',id))};
+ const openCycle=id=>{click('[data-page="home"]');click(action('habit-view','detail'));click(action('detail',id));assert.ok(get('#detail-options').hidden);click(action('detail-options'));click(action('delete-cycle',id))};
+ const openTemplate=(id,archived=false)=>{click('[data-page="templates"]');click(action(archived?'templates-archived':'templates-active'));click(action('template-history',id));click(action('edit-template',id));click('#template-form .extra summary');click(action('delete-template',id))};
  await import('../../src/app.js');
 
  await t.test('new templates have no delete button; cancelling leaves a template and its data intact',()=>{

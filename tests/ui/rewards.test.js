@@ -36,13 +36,14 @@ test('reward redemption modes',async t=>{
  };
  const edit=()=>get('main .habit-row [data-action="edit-reward"]').click();
  const price=(cost,label)=>{
-  const value=get('.habit-row .reward-price');
-  assert.equal(value.firstElementChild.textContent,cost+' 分');
+  const value=get('.habit-row .reward-cost');
+  assert.equal(value.querySelector('.cost-number').textContent,String(cost));
+  assert.equal(value.textContent,'需要 '+cost+' 分');
   const once=label==='仅限一次';
-  const mark=get('.reward-price '+(once?'.reward-once':'.sr-only'));
+  const mark=get('.reward-meta > '+(once?'.reward-once':'.sr-only'));
   assert.equal(mark.textContent,once?'仅一次':label);
-  assert.equal(value.querySelectorAll('.reward-once').length,once?1:0);
-  assert.equal(value.querySelector('svg'),null);
+  assert.equal(get('.reward-meta').querySelectorAll('.reward-once').length,once?1:0);
+  assert.equal(value.querySelector('svg').outerHTML,get('.wallet-pill svg').outerHTML);
  };
 
  await t.test('row content edits the correct reward and only the separate redeem button opens confirmation',()=>{
@@ -53,7 +54,7 @@ test('reward redemption modes',async t=>{
   const row=get('.reward-row');
   assert.equal(row.querySelector('.small-icon'),null);
   assert.equal(row.querySelectorAll('button').length,2);
-  for(const selector of ['.habit-icon svg','strong','.reward-price span','.row-open']){
+  for(const selector of ['.habit-icon svg','strong','.reward-cost svg','.cost-number','.row-open']){
    get('.reward-row '+selector).dispatchEvent(new window.MouseEvent('click',{bubbles:true}));
    assert.equal(get('#reward-form').dataset.id,coffee.id);
    assert.equal(document.querySelector('[data-action="confirm-redeem"]'),null);
@@ -69,9 +70,32 @@ test('reward redemption modes',async t=>{
   assert.deepEqual(state(),s);
  });
 
+ await t.test('costs stay below the reward name and separate from the redeem action or shortfall',()=>{
+  const s=funded();
+  saveReward(s,{name:'冰淇淋',cost:5});
+  saveReward(s,{name:'蛋糕',cost:100,oneTime:true});
+  saveReward(s,{name:'假日户外装备购物卡',cost:1500});
+  reset(s);
+  const shop=get('.reward-list');
+  assert.equal(shop.querySelectorAll('.copy > strong + .reward-meta > .reward-cost').length,3);
+  assert.deepEqual([...shop.querySelectorAll('.cost-number')].map(el=>el.textContent),['5','100','1,500']);
+  assert.equal(shop.querySelectorAll('.reward-cost svg').length,3);
+  assert.equal(shop.querySelectorAll('.reward-meta > .reward-once').length,1);
+  assert.equal(shop.querySelectorAll('[data-action="redeem"]').length,2);
+  assert.equal(get('.reward-short').textContent,'还差 1,400 分');
+  assert.equal(get('.reward-short').closest('.reward-row').querySelector('[data-action="redeem"]'),null);
+  act('redeem');act('confirm-redeem');
+  assert.equal(get('.reward-short').textContent,'还差 5 分');
+  assert.equal(get('.reward-short').closest('.reward-row').querySelector('.reward-meta .cost-number').textContent,'100');
+  act('reward-history');
+  assert.equal(get('.redemption > .reward-cost .cost-number').textContent,'5');
+  assert.equal(get('.redemption .reward-cost svg').outerHTML,get('.wallet-pill svg').outerHTML);
+ });
+
  await t.test('default stays available, each confirmation spends exactly once, and history keeps the price',()=>{
   reset(funded());act('edit-reward');
   assert.equal(mode(),'repeat');
+  assert.equal(get('#cost').hasAttribute('aria-describedby'),false);
   const art=get('[name="redemptionMode"]:checked+span svg').outerHTML;
   save('购物卡',40);
   assert.equal(state().rewards[0].oneTime,false);
@@ -87,6 +111,9 @@ test('reward redemption modes',async t=>{
   assert.ok(get('.habit-row [data-action="redeem"]'));
   edit();
   assert.equal(document.querySelector('[name="redemptionMode"]'),null);
+  const note=get('.reward-terms .reward-mode-note');
+  assert.equal(get('#cost').getAttribute('aria-describedby'),note.id);
+  assert.deepEqual([...note.querySelectorAll('span')].map(line=>line.textContent),['可重复兑换','修改不影响历史记录']);
   assert.equal(document.querySelector('[data-action="delete-reward"]'),null);
   save('新购物卡',50);
   act('redeem');act('confirm-redeem');
@@ -98,8 +125,11 @@ test('reward redemption modes',async t=>{
   act('reward-history');
   const rows=document.querySelectorAll('.habit-row');
   assert.equal(rows.length,2);
-  assert.match(rows[0].textContent,/新购物卡.*−50 分/s);
-  assert.match(rows[1].textContent,/购物卡.*−40 分/s);
+  assert.ok(rows[0].querySelector('.redemption .reward-cost svg'));
+  assert.ok(rows[0].querySelector('time[datetime]'));
+  assert.doesNotMatch(rows[0].textContent,/−50/);
+  assert.match(rows[0].textContent,/新购物卡.*兑换消耗 50 分/s);
+  assert.match(rows[1].textContent,/购物卡.*兑换消耗 40 分/s);
  });
 
  await t.test('a repeatable reward with history can be hidden and restored without losing records',()=>{

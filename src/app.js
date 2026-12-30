@@ -38,17 +38,30 @@ const cycleNum=c=>state.cycles.filter(x=>x.templateId===c.templateId).findIndex(
 function load({initialize=true}={}){try{lastRaw=localStorage.getItem(KEY);state=lastRaw?upgrade(JSON.parse(lastRaw)):initialState();if(!lastRaw&&initialize){localStorage.setItem(KEY,JSON.stringify(state));lastRaw=localStorage.getItem(KEY)}storageError=''}catch(e){state=initialState();storageError='本地数据无法读取或浏览器禁止存储。已有数据不会被覆盖；请先导出原始数据，或导入有效备份。'}}
 function commit(fn,{replace=false}={}){if(storageError&&!replace)throw new Error('本地数据暂不可用，请先到数据与设置恢复备份。');const raw=localStorage.getItem(KEY);if(!replace&&raw!==lastRaw){load();render();throw new Error('另一个页面更新了数据，已刷新，请重试。')}const next=structuredClone(state);const result=fn(next);next.revision=(state.revision||0)+1;validate(next);const serialized=JSON.stringify(next);try{localStorage.setItem(KEY,serialized)}catch{throw new Error('保存失败，设备空间不足或浏览器禁止存储。本次操作未生效。')}state=next;lastRaw=serialized;storageError='';render();return result}
 let toastTimer;function toast(msg){const t=document.querySelector('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3500)}
-function modal(title,body){
+function modal(title,body,{art,caption,tool}={}){
  pendingHabitDeletion=null;closeDatePicker();
  dialog.classList.remove('habit-record','habit-delete-confirmation');
- dialog.innerHTML=`<div class="modal-head"><h2 id="dialog-title" tabindex="-1" autofocus>${esc(title)}</h2><button class="close" data-action="close" aria-label="关闭">${icon('close')}</button></div><div class="modal-body">${body}<div class="error" role="alert" id="form-error"></div></div>`;
- const form=dialog.querySelector('#goal-create-form,#reward-form,#template-form,#start-form');
+ const heading=`<h2 id="dialog-title" tabindex="-1" autofocus>${esc(title)}</h2>`;
+ const controls=art?(tool??`<button type="button" class="detail-more" data-action="detail-options" aria-label="更多操作" aria-expanded="false" aria-controls="detail-options" title="更多操作">${icon('more')}</button>`):'';
+ dialog.innerHTML=`<div class="modal-head${art?' detail-head':''}">
+  ${art?`<span class="detail-art">${icon(art)}</span>${heading}<div class="detail-caption">${caption}</div>${controls}`:heading}
+  <button class="close" data-action="close" aria-label="关闭">${icon('close')}</button>
+ </div><div class="modal-body">${body}<div class="error" role="alert" id="form-error"></div></div>`;
+ const form=dialog.querySelector('form[data-goal-form],form[data-activity-form],#reward-form,#template-form,#start-form');
  if(form)compactForm(form);
  if(!dialog.open)dialog.showModal();
  // Keep the initial focus inside the sheet without highlighting a button or opening the keyboard.
- const heading=dialog.querySelector('#dialog-title');
- if(document.activeElement!==heading)heading.focus({preventScroll:true});
+ const titleElement=dialog.querySelector('#dialog-title');
+ if(document.activeElement!==titleElement)titleElement.focus({preventScroll:true});
  dialog.scrollTop=0;syncDateFields(dialog);
+}
+function toggleDetailOptions(){
+ const panel=dialog.querySelector('#detail-options');
+ const toggle=dialog.querySelector('.detail-more');
+ panel.hidden=!panel.hidden;
+ toggle.setAttribute('aria-expanded',String(!panel.hidden));
+ toggle.title=panel.hidden?'更多操作':'收起操作';
+ dialog.scrollTop=0;
 }
 function close(){pendingHabitDeletion=null;cycleCalendarView=null;closeDatePicker();dialog.close()}
 const habitIcon=t=>`<span class="habit-icon">${icon(t.icon)}</span>`;
@@ -182,10 +195,18 @@ function habitTemplateRow(t){
  const status=active?`第 ${cycleNum(active)} 期 · ${schedule(active)}`:cycles.length?`已开 ${cycles.length} 期`:'尚未开始';
  const action=t.archived?['restore-template',t.id,'恢复']:active?['detail',active.id,'查看本期']:['start',t.id,'开始一期'];
  return `<li class="habit-row">
- <button class="row-open" data-action="${cycles.length?'template-history':'edit-template'}" data-id="${t.id}" aria-label="${esc(t.name)}，${cycles.length?'查看各期记录':'编辑习惯'}">
+ <button class="row-open" data-action="${cycles.length?'template-history':'edit-template'}" data-id="${t.id}" aria-label="${esc(t.name)}，${cycles.length?'查看各期记录和编辑习惯':'编辑习惯'}">
  ${habitIcon(t)}<span class="copy"><strong>${esc(t.name)}</strong><small>${status}</small></span></button>
- <button class="text-btn" data-action="${action[0]}" data-id="${action[1]}">${action[2]}</button>
- <button class="small-icon" data-action="edit-template" data-id="${t.id}" aria-label="编辑${esc(t.name)}" title="编辑习惯">${icon('edit')}</button></li>`;
+ <button class="text-btn" data-action="${action[0]}" data-id="${action[1]}">${action[2]}</button></li>`;
+}
+function templateHistory(id){
+ const template=state.templates.find(t=>t.id===id);
+ const cycles=state.cycles.filter(c=>c.templateId===id).reverse();
+ const total=cycles.reduce((sum,c)=>sum+count(c),0);
+ modal(template.name,`<div class="template-history">${cycles.map(historyRow).join('')}</div>`,{
+  art:template.icon||'leaf',caption:`<span>共 ${cycles.length} 期</span><span>打卡 ${total} 次</span>`,
+  tool:`<button class="detail-edit" data-action="edit-template" data-id="${id}" aria-label="编辑习惯模板" title="编辑习惯模板">${icon('edit')}</button>`
+ });
 }
 function templates(){
  const list=state.templates.filter(t=>t.archived===showArchived);
@@ -197,29 +218,37 @@ function templates(){
 function addHabit(){
  const ready=state.templates.filter(t=>!t.archived&&!state.cycles.some(c=>c.templateId===t.id&&c.status==='active'));
  if(!ready.length){startForm();return}
- modal('添加习惯',`${addAction('new-and-start','新建习惯','btn full')}<h3 class="group-label">开始新一期</h3>
+ modal('添加习惯',`<div class="row template-choices"><h3>开始新一期</h3>${addAction('new-and-start','新建习惯','text-btn')}</div>
  ${ready.map(t=>`<button class="row-open template-choice" data-action="start" data-id="${t.id}">${habitIcon(t)}<span class="copy"><strong>${esc(t.name)}</strong></span>${icon('chevron-right')}</button>`).join('')}`);
 }
 const rewardIcon=r=>`<span class="habit-icon">${icon(rewardIconKey(r))}</span>`;
 const hiddenReward=r=>r.archived&&!rewardExhausted(state,r);
+const rewardNumber=new Intl.NumberFormat('zh-CN');
+function rewardCost(cost,redeemed=false){
+ return `<span class="reward-cost">${icon('coin')}<span class="sr-only">${redeemed?'兑换消耗':'需要'} </span><span class="cost-number">${rewardNumber.format(cost)}</span><span class="sr-only"> 分</span></span>`;
+}
 function rewardRow(r,points){
  const short=r.cost-points;
- const once=isOneTimeReward(r);
- return `<li class="habit-row reward-row">
+ return `<li class="habit-row reward-row verbose">
   <button type="button" class="row-open" data-action="edit-reward" data-id="${r.id}" aria-haspopup="dialog" title="编辑奖励">
    <span class="sr-only">编辑奖励</span>${rewardIcon(r)}
    <span class="copy"><strong>${esc(r.name)}</strong>
-    <small class="reward-price"><span>${r.cost.toLocaleString()} 分</span>${once?'<span class="reward-once">仅一次</span>':'<span class="sr-only">可重复兑换</span>'}</small>
+    <small class="reward-meta">${rewardCost(r.cost)}
+     ${isOneTimeReward(r)?'<span class="reward-once">仅一次</span>':'<span class="sr-only">可重复兑换</span>'}
+    </small>
    </span>
-   ${short>0?`<span class="sub">还差 ${short.toLocaleString()} 分</span>`:''}
+   ${short>0?`<span class="sub reward-short">还差 <span>${rewardNumber.format(short)} 分</span></span>`:''}
   </button>
   ${short>0?'':`<button type="button" class="text-btn" data-action="redeem" data-id="${r.id}" aria-label="兑换${esc(r.name)}" aria-haspopup="dialog">兑换</button>`}
  </li>`;
 }
 function redemptionRow(record){
- return `<li class="habit-row"><div class="row-open">${rewardIcon(record)}
- <span class="copy"><strong>${esc(record.name)}</strong><small>${new Date(record.redeemedAt).toLocaleString('zh-CN')}</small></span></div>
- <span>−${record.cost} 分</span></li>`;
+ const at=new Date(record.redeemedAt),now=new Date();
+ const day=at.toDateString()===now.toDateString()?'今天':at.toLocaleDateString('zh-CN',{year:at.getFullYear()===now.getFullYear()?undefined:'numeric',month:'long',day:'numeric'});
+ const time=at.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ return `<li class="habit-row redemption verbose"><div class="row-open">${rewardIcon(record)}
+  <span class="copy"><strong>${esc(record.name)}</strong><small><time datetime="${esc(record.redeemedAt)}">${day}　${time}</time></small></span></div>
+  ${rewardCost(record.cost,true)}</li>`;
 }
 function rewards(){
  const past=rewardTab==='history';
@@ -227,7 +256,7 @@ function rewards(){
  const spent=state.redemptions.reduce((sum,r)=>sum+r.cost,0);
  const points=balance(state);
  const rows=past?[...state.redemptions].reverse().map(redemptionRow):available.map(r=>rewardRow(r,points));
- const list=rows.length?`<ul class="habit-list">${rows.join('')}</ul>`:past?empty('暂无兑换记录'):empty('暂无可兑换的奖励','',addAction('edit-reward','新建奖励','btn'));
+ const list=rows.length?`<ul class="habit-list reward-list">${rows.join('')}</ul>`:past?empty('暂无兑换记录'):empty('暂无可兑换的奖励','',addAction('edit-reward','新建奖励','btn'));
  const header=`${head('奖励','',past||available.length?addAction('edit-reward','新建奖励'):'')}
  <div class="metrics"><div><span>可用积分</span><strong>${points.toLocaleString()}</strong></div><div><span>累计获得</span><strong>${earnedPoints(state).toLocaleString()}</strong></div><div><span>已兑换</span><strong>${spent.toLocaleString()}</strong></div></div>
  ${tabs([['reward-shop','待兑换',!past],['reward-history','兑换记录',past]])}`;
@@ -307,14 +336,23 @@ function compactForm(form){
  const actions=submit.parentElement;
  submit.setAttribute('form',form.id);
  submit.className='text-btn';
- submit.textContent=form.dataset.id?(form.id==='start-form'?'开始':'保存'):'创建';
+ const labels={'goal-mode-form':'切换','activity-item-form':'保存','activity-date-form':'保存'};
+ submit.textContent=labels[form.id]??(form.dataset.id?(form.id==='start-form'?'开始':'保存'):'创建');
  const cancel=header.querySelector('.close');
- cancel.textContent='取消';
- cancel.setAttribute('aria-label','取消');
+ const back=actions.querySelector('[data-action="goal-detail"],[data-action="activity-detail"]');
+ const returnToDetail=back&&dialog.open;
+ if(returnToDetail){
+  cancel.dataset.action=back.dataset.action;
+  cancel.dataset.id=back.dataset.id;
+ }
+ back?.remove();
+ cancel.textContent=returnToDetail?'返回':'取消';
+ cancel.setAttribute('aria-label',cancel.textContent);
  header.prepend(cancel);
  header.append(submit);
  header.classList.add('compact-head');
  if(!actions.children.length)actions.remove();
+ if(form.id==='goal-icon-form')return;
  const picker=form.querySelector('.icon-field');
  if(!picker)return;
  const title=form.querySelector('#goal-title,#name');
@@ -374,7 +412,13 @@ function templateForm(id){
  ${choiceField('difficulty','难度',Object.entries(difficulty),t.difficulty,'segmented')}
  <label for="points">默认单次积分</label><input id="points" name="points" type="number" min="1" max="1000" required value="${t.points}">
  <p class="form-note">可自定义积分。修改模板只影响以后的周期。</p>
- <div class="modal-actions">${id?`<button class="btn secondary" type="button" data-action="${t.archived?'restore-template':'archive-template'}" data-id="${id}">${t.archived?'恢复模板':'停用模板'}</button>`:''}<button class="btn" type="submit">保存模板</button></div>${id?`<div class="habit-delete-action"><button class="btn danger" type="button" data-action="delete-template" data-id="${id}">删除模板</button></div>`:''}</form>`)
+ <div class="modal-actions"><button class="btn" type="submit">保存模板</button></div>
+ ${id?`<details class="extra"><summary>管理模板</summary>
+  <div class="management-row">
+   <button type="button" data-action="${t.archived?'restore-template':'archive-template'}" data-id="${id}">${t.archived?'恢复模板':'停用模板'}</button>
+   <button class="remove-link" type="button" data-action="delete-template" data-id="${id}">删除模板</button>
+  </div>
+ </details>`:''}</form>`)
 }
 function frequencyFields(){return `${choiceField('frequency','执行频率',[['daily','每天'],['weekdays','指定星期'],['weekly','每周次数']],'daily','segmented')}
  <div id="weekday-fields" hidden><fieldset class="choice-field"><legend>选择执行日</legend><div class="days">${[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" name="day" value="${d}" ${[1,3,5].includes(d)?'checked':''}><span>${['日','一','二','三','四','五','六'][d]}</span></label>`).join('')}</div></fieldset></div>
@@ -421,18 +465,31 @@ function cycleRuleDetails(c){
  const awards=weeklyAwards(state,c.id);
  return `<p class="cycle-rule-note">${thresholdText(c)}${c.weeklyBonusPoints?`<br>每周达标额外 +${c.weeklyBonusPoints} 分，已获得 ${awards.reduce((sum,x)=>sum+x.points,0)} 分。`:''}</p>${awards.length?`<details class="cycle-awards"><summary>周达标奖励 · ${awards.length} 周</summary>${[...awards].reverse().map(a=>`<div class="row sub"><span>${fmt(a.weekStart)} 所在周</span><span>+${a.points} 分</span></div>`).join('')}</details>`:''}`;
 }
-function finishControls(c){
+function periodAction(c,activity){
+ const payoff=(label,amount)=>`<div class="detail-payoff">${label}<strong>${icon('coin')}${amount.toLocaleString()}<span class="sr-only"> 分</span></strong></div>`;
  if(c.status!=='active'){
   const active=state.cycles.find(x=>x.templateId===c.templateId&&x.status==='active');
-  if(active)return `<div class="modal-actions"><button class="btn" data-action="detail" data-id="${active.id}">查看进行中的一期</button></div>`;
-  if(state.templates.find(t=>t.id===c.templateId)?.archived)return '';
-  return `<div class="modal-actions"><button class="btn" data-action="start-again" data-id="${c.templateId}">开始新一期</button></div>`;
+  const archived=state.templates.find(t=>t.id===c.templateId)?.archived;
+  const action=active?`<button class="text-btn" data-action="detail" data-id="${active.id}">查看本期${icon('chevron-right')}</button>`:
+   archived?'':`<button class="btn detail-cta" data-action="start-again" data-id="${c.templateId}">${icon('plus')}开始新一期</button>`;
+  return payoff('本期所得',cyclePoints(state,c))+action;
  }
- const due=today()>=c.endDate;
- return `<div class="modal-actions">${!due?`<button class="btn secondary" data-action="finish-ended" data-id="${c.id}" ${today()<c.startDate?'disabled':''}>提前结束</button>`:''}<button class="btn" data-action="finish-completed" data-id="${c.id}" ${due?'':'disabled'}>结束并归档</button></div><div class="form-note">${due?'本周内的漏卡仍可补上。归档后不能再打卡或补卡。':'到达计划结束日期后，可以结束并归档。'}</div><div class="habit-delete-action"><button class="btn danger" data-action="delete-cycle" data-id="${c.id}">删除本期</button></div>`;
+ if(activity.kind==='expired')return `${payoff('本期所得',cyclePoints(state,c))}<button class="btn detail-cta" data-action="finish-completed" data-id="${c.id}">${icon('check')}结束并归档</button>`;
+ if(activity.done)return `<span class="detail-done">${icon('check')}今日已打卡</span><button class="text-btn" data-action="record-undo" data-id="${c.id}">撤销</button>`;
+ if(!activity.due)return `<span class="sub">${activity.status}</span>${payoff('每次',c.snapshot.points)}`;
+ return `${payoff('本次奖励',checkInReward(state,c).total)}<button class="btn detail-cta" data-action="record-check" data-id="${c.id}">${icon('check')}${activity.kind==='met'?'继续打卡':'今日打卡'}</button>`;
+}
+function periodManagement(c){
+ if(c.status!=='active')return '';
+ const now=today();
+ return `<div class="management-row">
+  ${now>=c.startDate&&now<c.endDate?`<button data-action="finish-ended" data-id="${c.id}">提前结束</button>`:''}
+  ${now===c.endDate?`<button data-action="finish-completed" data-id="${c.id}">结束并归档</button>`:''}
+  <button class="remove-link" data-action="delete-cycle" data-id="${c.id}">删除本期</button>
+ </div>`;
 }
 
-function backfillCalendar(c){
+function backfillCalendar(c,open){
  const now=today(),monday=weekStart(now),week=weekProgress(state,c,now);
  const achieved=c.frequency.type==='weekly'&&week.target>0&&week.done>=week.target;
  const days=Array.from({length:7},(_,i)=>{
@@ -447,13 +504,14 @@ function backfillCalendar(c){
  }).join('');
  if(!days.some(day=>day.available))return '';
  const note=achieved?'已达标，可补记额外次数。补卡后无法撤销。':'只补记已完成的日期，补卡后无法撤销。';
- return `<section class="backfill-section" aria-label="本周补卡"><h3>本周补卡</h3><p>${note}</p><div class="backfill-week">${buttons}</div></section>`;
+ return `<details class="backfill-section sheet-fold" ${open?'open':''}><summary>本周补卡</summary><p>${note}</p><div class="backfill-week">${buttons}</div></details>`;
 }
 
 function reviewBackfill(id){
  detail(id);
  const section=dialog.querySelector('.backfill-section');
- section?.scrollIntoView({block:'start'});
+ if(section)section.open=true;
+ section?.scrollIntoView?.({block:'start'});
  section?.querySelector('.backfill-day:not(:disabled)')?.focus({preventScroll:true});
 }
 function detail(id,calendarWeek=null){
@@ -463,30 +521,31 @@ function detail(id,calendarWeek=null){
  const activity=cycleToday(c),planNote=todayExplanation(c,activity);
  const {counted,planned,extra,rate}=cyclePlanProgress(c);
  const asOf=c.frequency.type==='weekly'?(isActive?'本周':'结束所在周'):(isActive?'今天':'结束');
- let checkLabel=activity.status;
- if(activity.done)checkLabel='今日已打卡 · 撤销';
- else if(activity.due){
-  checkLabel=activity.kind==='met'?'继续打卡':'今日打卡';
-  checkLabel+=`  +${checkInReward(state,c).total} 分`;
- }
+ const calendarOpen=calendarWeek&&(dialog.querySelector('.record-calendar')?.open??cycleCalendarView?.calendarOpen);
+ const backfillOpen=calendarWeek&&(dialog.querySelector('.backfill-section')?.open??cycleCalendarView?.backfillOpen);
+ const status=activity.kind==='expired'?'待归档':isActive&&today()===c.endDate?'今日到期':cycleStatus(c);
+ const range=`${fmt(c.startDate)} – ${fmt(c.endDate)}`;
  modal(c.snapshot.name,`
- <div class="record-heading">
-  <p>第 ${cycleNum(c)} 期 · ${schedule(c)} · 每次 ${c.snapshot.points} 分${activity.due&&!activity.done?` · ${activity.status}`:""}</p>${cycleNote(c)}
- </div>
- ${isActive?`<button class="btn full record-check ${activity.done?'secondary':''}" data-action="${activity.done?'record-undo':'record-check'}" data-id="${c.id}" ${activity.due?'':'disabled'}>${activity.done?icon('check'):''}${checkLabel}</button>
- ${planNote?`<p class="habit-plan-note">${planNote}</p>`:''}${backfillCalendar(c)}`:''}
- <section class="record-section">
-  <div class="record-section-head"><h3>本期进度</h3><span class="meta">${cycleStatus(c)} · ${difficulty[c.snapshot.difficulty]}</span></div>
-  <p>${fmt(c.startDate)} – ${fmt(c.endDate)}${c.endedAt?`<br>实际结束 ${fmt(c.endedAt)}`:''}</p>
-  <div class="row"><span>${counted} / ${planned} 次 · ${rate}%</span><span>${cyclePoints(state,c)} 积分</span></div>
-  <div class="progress" role="progressbar" aria-label="计划完成率" aria-valuenow="${rate}" aria-valuemin="0" aria-valuemax="100"><i style="width:${rate}%"></i></div>
-  <p class="record-context">截至${asOf}计划 ${elapsed} 次，已完成 ${counted} 次。${extra?`实际打卡 ${logs.length} 次（含额外 ${extra} 次）。`:''}</p>
-  ${cycleRuleDetails(c)}
- </section>
-
- ${renderCycleCalendar(state,c,today(),calendarWeek)}
- ${logs.length?`<section class="record-section"><details><summary>全部 ${logs.length} 次记录</summary><div class="record-logs">${[...logs].reverse().map(x=>`<div class="row sub"><span>${fmt(x.date)}</span><span>+${x.points} 分</span></div>`).join('')}</div></details></section>`:''}
- ${finishControls(c)}`);
+  <div class="period-summary">
+   ${cycleNote(c)}
+   <div class="row period-amount"><span><strong>${counted}</strong> / ${planned} 次</span><b>${rate}%</b></div>
+   <div class="progress" role="progressbar" aria-label="计划完成率" aria-valuenow="${rate}" aria-valuemin="0" aria-valuemax="100"><i style="width:${rate}%"></i></div>
+   <div class="row sub"><span>${range}</span><span>${status}</span></div>
+   ${planNote&&isActive?`<p class="habit-plan-note">${planNote}</p>`:''}
+   <div class="row period-action">${periodAction(c,activity)}</div>
+  </div>
+  <div id="detail-options" hidden>
+   <div class="row period-rules"><span>${difficulty[c.snapshot.difficulty]} · 每次 ${c.snapshot.points} 分</span><span>已获 ${cyclePoints(state,c)} 分</span></div>
+   <p class="record-context">${c.endedAt?`实际结束 ${fmt(c.endedAt)} · `:''}截至${asOf}计划 ${elapsed} 次，已完成 ${counted} 次。${extra?`实际打卡 ${logs.length} 次（含额外 ${extra} 次）。`:''}</p>
+   ${cycleRuleDetails(c)}
+   ${periodManagement(c)}
+  </div>
+  ${isActive?backfillCalendar(c,backfillOpen):''}
+  <details class="record-calendar sheet-fold" ${calendarOpen?'open':''}>
+   <summary>打卡记录 <span class="sub">${logs.length} 次</span></summary>
+   ${renderCycleCalendar(state,c,today(),calendarWeek)}
+   ${logs.length?`<details class="record-entries"><summary>全部 ${logs.length} 次记录</summary><div class="record-logs">${[...logs].reverse().map(x=>`<div class="row sub"><span>${fmt(x.date)}</span><span>+${x.points} 分</span></div>`).join('')}</div></details>`:''}
+  </details>`,{art:c.snapshot.icon||'leaf',caption:`<span>第 ${cycleNum(c)} 期</span><span>${schedule(c)}</span>`});
  dialog.classList.add('habit-record');
  cycleCalendarView={cycleId:id,endWeek:cycleCalendarNavigation(c,today(),calendarWeek).endWeek};
 }
@@ -511,7 +570,9 @@ function rewardForm(id){
  if(!r)throw new Error('奖励不存在。');
  const used=id&&rewardRedeemed(state,id);
  if(used&&isOneTimeReward(r))throw new Error('已兑换的一次性奖励不能修改。');
- const mode=used?`<p class="form-note">${icon('repeat')} 可重复兑换。修改只影响之后的兑换。</p>`:
+ const mode=used?`<div class="reward-mode-note" id="reward-mode-note">
+   ${icon('repeat')}<span>可重复兑换</span><span>修改不影响历史记录</span>
+  </div>`:
   choiceField('redemptionMode','兑换方式',[['repeat',icon('repeat')+'可重复'],['once',icon('once')+'仅一次']],isOneTimeReward(r)?'once':'repeat','segmented');
  const manage=used?`<button type="button" class="btn secondary" data-action="archive-reward" data-id="${id}">收起奖励</button>`:
   `<button type="button" class="btn danger" data-action="delete-reward" data-id="${id}">删除奖励</button>`;
@@ -521,7 +582,7 @@ function rewardForm(id){
   ${iconPicker(rewardIconKey(r),'奖励图标',REWARD_ICON_GROUPS,STORED_REWARD_ICONS)}
   <div class="field-row reward-terms">
    <div><label for="cost">兑换所需积分</label>
-    <input type="number" id="cost" name="cost" inputmode="numeric" min="1" max="1000000" required value="${r.cost}">
+    <input type="number" id="cost" name="cost" inputmode="numeric" min="1" max="1000000" required value="${r.cost}"${used?' aria-describedby="reward-mode-note"':''}>
    </div>
    ${mode}
   </div>
@@ -582,6 +643,7 @@ let pendingImport=null;
 const goalUI=createGoalUI({getState:()=>state,commit,modal,close,toast,esc,icon,iconPicker:key=>iconPicker(key,'目标图标',GOAL_ICON_GROUPS,GOAL_ICONS),choiceField,head,render,navigate:()=>{page='goals'},confirm});
 const activityUI=createActivityUI({getState:()=>state,commit,modal,close,toast,esc,icon,empty,addAction});
 const actions={
+ 'detail-options':toggleDetailOptions,
  'select-day':day=>{
   if(!dateValid(day)||weekStart(day)!==weekStart(today()))return;
   selectedDay=day===today()?null:day;render();
@@ -610,7 +672,12 @@ const actions={
   (folded?.querySelector('summary')??control)?.focus({preventScroll:true});
   toast(`已打卡，+${points} 分${points>c.snapshot.points?'（含周达标奖励）':''}`);
  },
- backfill:key=>{const [id,date]=key.split('/'),c=state.cycles.find(c=>c.id===id);if(!canBackfill(state,c,date))throw new Error('该日期当前不可补卡，请重新打开详情。');const reward=checkInReward(state,c,date);confirm('补上这一天？',`${esc(c.snapshot.name)} · ${fmt(date)}，确认后获得 ${reward.total} 分${reward.bonus?`（含周奖励 ${reward.bonus}）`:''}。补卡后无法撤销。`,'confirm-backfill',key,'确认补卡')},
+ backfill:key=>{const [id,date]=key.split('/'),c=state.cycles.find(c=>c.id===id);if(!canBackfill(state,c,date))throw new Error('该日期当前不可补卡，请重新打开详情。');const reward=checkInReward(state,c,date);
+  if(cycleCalendarView?.cycleId===id){
+   cycleCalendarView.calendarOpen=dialog.querySelector('.record-calendar')?.open;
+   cycleCalendarView.backfillOpen=dialog.querySelector('.backfill-section')?.open;
+  }
+  confirm('补上这一天？',`${esc(c.snapshot.name)} · ${fmt(date)}，确认后获得 ${reward.total} 分${reward.bonus?`（含周奖励 ${reward.bonus}）`:''}。补卡后无法撤销。`,'confirm-backfill',key,'确认补卡')},
  'confirm-backfill':key=>{
   const [id,date]=key.split('/');
   const points=commit(s=>backfillCheckIn(s,id,date));
@@ -630,7 +697,7 @@ const actions={
  'restore-reward':id=>{commit(s=>archiveReward(s,id,false));close();toast('奖励已恢复到待兑换')},
  'archive-reward':id=>{commit(s=>archiveReward(s,id));close();toast('奖励已收起，兑换记录保留')},
  'archived-rewards':archivedRewards,
- 'template-history':id=>{const cycles=state.cycles.filter(c=>c.templateId===id);modal('每一期的记录',cycles.length?[...cycles].reverse().map(historyRow).join(''):'<p>这个习惯还没有开始过。</p>')},
+ 'template-history':templateHistory,
  'start-again':id=>{const t=state.templates.find(t=>t.id===id);if(t.archived)throw new Error('请先在习惯模板中恢复这个模板。');const c=state.cycles.find(c=>c.templateId===id&&c.status==='active');if(c){detail(c.id);return}startForm(id)},
  'finish-ended':id=>{const c=state.cycles.find(c=>c.id===id),empty=count(c)===0;confirm('提前结束这一期？',empty?'这一期还没有打卡，结束后将直接删除，不留下历史记录。习惯模板会保留，可以随时重新开始。':'已经执行过的每一次都会保留，获得的积分不变。这一期会记为「提前结束」，不计入完成的周期。','confirm-ended',id,empty?'结束并删除':'结束并归档')},
  'finish-completed':id=>{const c=state.cycles.find(c=>c.id===id);if(today()<c.endDate)throw new Error('尚未到达结束日期。');const result=cycleOutcome(state,c),progress=cyclePlanProgress(c);confirm('结束并归档这一期？',`本期计划完成 ${progress.counted} / ${progress.planned} 次，完成率 ${progress.rate}%。${progress.extra?`另有 ${progress.extra} 次额外打卡。`:''}${thresholdText(c)} 归档结果：${result==='completed'?'已完成':'未达标'}。已得积分保留。归档后不能继续打卡或补卡。`,'confirm-completed',id,'确认归档')},
