@@ -4,13 +4,19 @@ const sections=[
  {name:'换洗',icons:{bedding:'床品',sneaker:'鞋子',shirt:'衣物',towel:'毛巾',pillow:'枕头',curtain:'窗帘',rug:'地毯',sofa:'沙发'}},
  {name:'家电',icons:{vacuum:'扫地机',washer:'洗衣机',aircon:'空调',filter:'滤芯',fridge:'冰箱',hood:'油烟机',fan:'风扇',kettle:'水壶'}},
  {name:'护理',icons:{toothbrush:'牙刷',scissors:'理发',shampoo:'洗护',skincare:'护肤',tooth:'口腔',glasses:'眼镜',nail:'指甲',exam:'体检'}},
- {name:'日常',icons:{plant:'绿植',pet:'宠物',water:'饮水',coffee:'咖啡',bike:'单车',car:'汽车',wrench:'维修',battery:'电池'}}
+ {name:'日常',icons:{plant:'绿植',pet:'宠物',water:'饮水',coffee:'咖啡',bike:'单车',car:'汽车',wrench:'维修',battery:'电池'}},
+ {name:'缴费',icons:{waterBill:'水费',powerBill:'电费',gasBill:'燃气费',phoneBill:'话费',broadbandBill:'宽带费',propertyBill:'物业费',heatingBill:'供暖费',rentBill:'房租'}}
 ];
 export const ACTIVITY_ICON_GROUPS=sections.map(({name,icons})=>({name,icons:Object.keys(icons)}));
 export const ACTIVITY_ICONS=Object.assign({},...sections.map(group=>group.icons));
 
 // Match the object before the action. A robot, for instance, is more specific than sweeping.
 const hints=[
+ ['waterBill',/水费|水[卡表]充值|充水卡/],['powerBill',/电费|电[卡表]充值|充电卡|购电/],
+ ['gasBill',/(?:燃气|天然气|煤气)(?:费|充值|缴费|$)|燃气卡充值|购气/],
+ ['phoneBill',/话费|手机费|手机充值|座机费/],['broadbandBill',/宽带|网费|网络费/],
+ ['propertyBill',/物业费|物业管理费|物管费/],['heatingBill',/供暖费|取暖费|供热费|暖气费|采暖费/],
+ ['rentBill',/房租|租金/],
  ['vacuum',/扫地机|扫拖机|扫地机器人|扫拖机器人|吸尘器/],
  ['filter',/滤芯|滤网|滤材|过滤器/],['washer',/洗衣机|烘干机|洗烘机/],
  ['aircon',/空调/],['fridge',/冰箱|冰柜/],['hood',/油烟机|抽烟机/],['fan',/风扇|电扇/],
