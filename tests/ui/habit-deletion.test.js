@@ -19,11 +19,11 @@ test('habit deletion requires explicit, current confirmation and persists consis
   if(!future)checkIn(s,c.id);return{s,c};
  };
  const openCycle=id=>{click('[data-page="home"]');click(action('habit-view','detail'));click(action('detail',id));assert.ok(get('#detail-options').hidden);click(action('detail-options'));click(action('delete-cycle',id))};
- const openTemplate=(id,archived=false)=>{click('[data-page="templates"]');click(action(archived?'templates-archived':'templates-active'));click(action('template-history',id));click(action('edit-template',id));click('#template-form .extra summary');click(action('delete-template',id))};
+ const openTemplate=id=>{click('[data-page="templates"]');click(action('templates-active'));click(action('template-history',id));click(action('edit-template',id));click('#template-form .extra summary');click(action('delete-template',id))};
  await import('../../src/app.js');
 
  await t.test('new templates have no delete button; cancelling leaves a template and its data intact',()=>{
-  const {s}=fixture();reset(s);click('[data-page="templates"]');click(action('edit-template'));
+  const {s}=fixture();reset(s);click('[data-page="templates"]');click(action('new-and-start'));get('#start-form');
   assert.equal(document.querySelector(action('delete-template')),null);click('#dialog [data-action="close"]');
   const before=state();openTemplate(s.templates[0].id);
   assert.match(get('#dialog').textContent,/全部 1 期记录/);assert.match(get('#dialog').textContent,/1 次打卡，扣回 30 分/);
@@ -48,7 +48,7 @@ test('habit deletion requires explicit, current confirmation and persists consis
   const {s,c}=fixture();finishCycle(s,c.id,'completed');
   const active=startCycle(s,c.templateId,today(),shiftDate(today(),6));checkIn(s,active.id);
   s.templates[0].name='<img src=x onerror=alert(1)>';s.templates[0].archived=true;reset(s);
-  openTemplate(c.templateId,true);assert.match(get('#dialog').textContent,/全部 2 期记录/);
+  openTemplate(c.templateId);assert.match(get('#dialog').textContent,/全部 2 期记录/);
   assert.match(get('#dialog').textContent,/2 次打卡，扣回 40 分/);assert.equal(document.querySelector('#dialog img'),null);
   click(action('confirm-delete-habit'));assert.equal(state().templates.length,2);assert.equal(state().cycles.length,0);assert.equal(state().checkins.length,0);
   assert.equal(get('.wallet-pill b').textContent,'0');validate(state());

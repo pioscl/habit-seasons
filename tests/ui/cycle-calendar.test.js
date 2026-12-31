@@ -76,7 +76,7 @@ test('cycle details show four aligned weeks, earned history highlighting and the
  finishCycle(s,c.id,'ended');s.revision++;
  const raw=JSON.stringify(s);localStorage.setItem(LOCAL_DATA_KEY,raw);
  window.dispatchEvent(new window.StorageEvent('storage',{key:LOCAL_DATA_KEY,newValue:raw}));
- document.querySelector('[data-page="history"]').click();
+ document.querySelector('[data-page="templates"]').click();
  document.querySelector('[data-action="history-cycles"]').click();
  document.querySelector(`[data-action="detail"][data-id="${c.id}"]`).click();
  calendar().querySelector('summary').click();

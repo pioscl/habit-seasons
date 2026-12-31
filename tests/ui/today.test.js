@@ -188,7 +188,7 @@ test('today list and quick actions',async t=>{
   action('start-again');
   assert.equal(get('#start-form').dataset.id,c.templateId);
   action('close');
-  click('[data-page=history]');action('history-cycles');
+  click('[data-page=templates]');action('history-cycles');
   assert.match(get('.history-link').textContent,/2026\.12\.22 – 2026\.12\.22.*2026\.12\.23 归档/);
  });
 

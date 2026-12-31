@@ -1,3 +1,4 @@
+import {revealRow} from './list-controls.js';
 import {ACTIVITY_ICONS,ACTIVITY_ICON_GROUPS,suggestActivityIcon} from './activity-icons.js';
 import {iconChoices,bindIconSuggestions} from './icons.js';
 import {dateField} from './date-picker.js';
@@ -27,12 +28,18 @@ function latestMissingDay(dates,yesterday){
 export function createActivityUI({getState,commit,modal,close,toast,esc,icon,empty,addAction}){
  const get=id=>activityById(getState(),id);
 
+ // Keep the order for this visit, even when recording today changes the sort key.
+ let order=null;
+ function resetOrder(){order=null}
  function renderList(){
   const items=getState().activities;
   if(!items.length)return empty('上次是什么时候？','换被套、洗鞋子，做完记一次，下次就能看到隔了几天。',addAction('activity-new','新建事项','btn'));
   const now=today();
-  const rows=[...items].sort((a,b)=>(a.dates[0]||'').localeCompare(b.dates[0]||''));
-  return `<ul class="activity-list" aria-label="上次记录，间隔最久的排在前面">${rows.map(item=>{
+  const rows=[...items].sort((a,b)=>order
+   ?(order.get(a.id)??items.length)-(order.get(b.id)??items.length)
+   :(a.dates[0]||'').localeCompare(b.dates[0]||''));
+  order=new Map(rows.map((item,index)=>[item.id,index]));
+  return `<ul class="activity-list" aria-label="生活事项">${rows.map(item=>{
    const {id,dates}=item,date=dates[0],name=esc(item.name),done=date===now;
    const when=elapsed(date,now),exact=date?calendarLabel(date,now):'尚未记录';
    return `<li>
@@ -150,8 +157,9 @@ export function createActivityUI({getState,commit,modal,close,toast,esc,icon,emp
    commit(s=>editActivity(s,id,name,art));
    detail(id);
   }else{
-   const item=commit(s=>createActivity(s,name,date,art));
+   const item=commit(s=>createActivity(s,name,date,art),{afterSave:resetOrder});
    close();
+   revealRow('activity-detail',item.id);
    toast(`已记录「${item.name}」`);
   }
  }
@@ -164,5 +172,5 @@ export function createActivityUI({getState,commit,modal,close,toast,esc,icon,emp
   'activity-delete':confirmDelete,'activity-delete-date':confirmDelete,
   'activity-confirm-delete':()=>confirmRemoval()
  };
- return {renderList,actions,submit};
+ return {renderList,actions,submit,resetOrder};
 }

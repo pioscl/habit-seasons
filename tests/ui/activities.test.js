@@ -27,14 +27,13 @@ test('last occurrence in the records page',async t=>{
   click('.date-day[data-date-select="'+date+'"]');
  };
 
- await t.test('archive tabs stay accessible; creating an item records a chosen past date with an icon',()=>{
+ await t.test('records open directly; creating an item records a chosen past date with an icon',()=>{
   assert.equal(document.querySelectorAll('.nav button').length,5);
   page('history');
   assert.equal(get('h1').textContent,'记录');
-  assert.equal(get('.section-tabs .selected').textContent,'上次');
-  action('history-cycles');assert.match(get('main').textContent,/暂无已归档/);
-  action('history-completed');assert.match(get('main').textContent,/还没有达标/);
-  action('history-last');action('activity-new');
+  assert.equal(document.querySelector('.section-tabs'),null);
+  assert.match(get('main').textContent,/上次是什么时候/);
+  action('activity-new');
   get('#activity-name').value='换被套';
   moveDate('2026-12-12');
   click('.activity-art summary');click('[name="icon"][value="bedding"]');

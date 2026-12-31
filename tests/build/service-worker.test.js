@@ -112,7 +112,8 @@ test('production entry renders over the recovery link without rewriting saved re
   vm.runInContext(readFileSync(new URL(script,output),'utf8'),dom.getInternalVMContext());
   assert.equal(window.document.querySelector('#app a[href*="recover"]'),null);
   window.document.querySelector('[data-page="goals"]').click();
-  window.document.querySelector('[data-action="goal-tab"][data-id="once"]').click();
+  assert.equal(window.document.querySelector('#toggle-checklist').getAttribute('aria-expanded'),'true');
+  assert.equal(window.document.querySelector('.goal-once').closest('[hidden]'),null);
   assert.match(window.document.querySelector('.goal-once').textContent,/上岸/);
   assert.equal(window.localStorage.getItem(LOCAL_DATA_KEY),saved);
  }finally{window.close()}

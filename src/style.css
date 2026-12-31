@@ -611,3 +611,40 @@ fieldset legend{margin-top:0}
  .detail-art{margin-right:9px}
  .detail-cta{padding-inline:12px}
 }
+
+/* Swiping a category never changes the selected radio. Keep vertical sheet scrolling. */
+.icon-picker,.icon-categories{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.icon-categories button{min-width:0;flex:1;white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){
+ .icon-picker.swipe-next{--swipe-offset:14px}
+ .icon-picker.swipe-previous{--swipe-offset:-14px}
+ .icon-picker:is(.swipe-next,.swipe-previous){animation:swipe-in .16s ease-out}
+}
+
+/* Shared list sections. A shortcut next to the heading is a separate tap target. */
+.section-heading,.section-heading h2 button{display:flex;align-items:center;gap:8px}
+.section-heading h2{flex:1;min-width:0}
+.section-heading h2 button{width:100%;min-height:52px;text-align:left;font-size:14px;font-weight:550}
+.section-heading h2 span{color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
+.section-heading h2 svg{width:18px;height:18px}
+.section-heading [aria-expanded=true] svg{transform:rotate(90deg)}
+.section-heading .text-btn{width:52px;min-height:48px;margin-right:-10px}
+.section-heading .text-btn svg{width:22px;height:22px}
+.list-section+.list-section,.list-section+.goal-line,.goal-line+.list-section{border-top:1px solid var(--line)}
+.list-filters{display:flex;gap:4px;flex-wrap:wrap}
+.list-filters button{position:relative;isolation:isolate;font-size:13px;padding:0 12px;color:var(--muted)}
+.list-filters button[aria-pressed=true]{color:var(--accent);font-weight:550}
+.list-filters button[aria-pressed=true]:before{content:'';position:absolute;inset:7px 0;background:var(--soft);border-radius:9px;z-index:-1}
+@media(max-width:360px){.list-filters button{padding-inline:8px}}
+.template-history h3{font-size:14px;margin-top:12px}
+.habit-defaults{width:100%;border-block:1px solid var(--line);margin-block:12px}
+.modal-body .archive-note{color:var(--warn);margin-bottom:0}
+.start-submit{display:flex;align-items:center;gap:16px}
+.start-submit .btn{flex:1}
+.start-submit .text-btn{padding-inline:6px}
+
+@media(max-width:360px){
+ .list-header .metrics{flex-wrap:wrap;column-gap:10px;row-gap:6px}
+ .icon-categories button{font-size:13px}
+ .start-submit{gap:10px}
+}

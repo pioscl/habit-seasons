@@ -41,10 +41,10 @@ test('compact actions preserve same-day check-in, archiving and template access'
   assert.equal(get('#template-form .extra').open,false);
   get('#template-form .extra summary').click();act('archive-template');
   assert.ok(saved().templates[0].archived);
-  act('templates-archived','main');act('restore-template','main');
+  get('#toggle-inactive').click();act('restore-template','#rows-inactive');
   assert.equal(saved().templates[0].archived,false);
   act('templates-active','main');
-  act('edit-template','.habit-list');
+  get('[data-action=template-history][data-id="'+state.templates[1].id+'"]').click();act('edit-template');
   assert.equal(get('#template-form').dataset.id,state.templates[1].id);
   act('close');
  });
