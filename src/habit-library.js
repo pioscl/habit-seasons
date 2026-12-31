@@ -42,10 +42,17 @@ export function createHabitLibrary({getState,folds,head,tabs,addAction,historyRo
    if(qualified)info+=` · 达标 ${completed} 期`;
    action=['detail',current.id,group==='expired'?'去归档':group==='future'?'查看计划':'本期'];
   }
+  let control=`<button class="text-btn" data-action="${action[0]}" data-id="${action[1]}">${action[2]}</button>`;
+  if(group==='active'){
+   const end=current.endDate,d=daysBetween(end,today());
+   const date=d<=90||end.slice(0,4)===today().slice(0,4)?Number(end.slice(5,7))+'月'+Number(end.slice(-2))+'日':end.replaceAll('-','.');
+   const label=d===0?'今天到期':d===1?'明天到期':d<=7?d+' 天后到期':date+'到期';
+   control=`<button class="cycle-link ${d<=3?'due-soon':''}" data-action="detail" data-id="${current.id}" aria-label="查看${esc(t.name)}本期，${fmt(end)}到期"><span>${label}</span>${icon('chevron-right')}</button>`;
+  }
   return `<li class="habit-row">
-   <button class="row-open" data-action="template-history" data-id="${t.id}" aria-label="${esc(t.name)}，查看习惯详情">
+   <button class="row-open" data-action="template-history" data-id="${t.id}" aria-label="${esc(t.name)}，${info}，查看习惯详情">
     <span class="habit-icon">${icon(t.icon)}</span><span class="copy"><strong>${esc(t.name)}</strong><small>${info}</small></span></button>
-   <button class="text-btn" data-action="${action[0]}" data-id="${action[1]}">${action[2]}</button></li>`;
+   ${control}</li>`;
  }
  function library(header){
   const {templates,cycles}=getState(),now=today();

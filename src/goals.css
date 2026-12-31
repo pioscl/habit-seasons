@@ -98,3 +98,10 @@
 .goal-quick-action svg{width:15px;height:15px;stroke-width:2.2}
 @media(hover:hover){.goal-quick-action:hover span{background:#d9f0e5;color:var(--hover)}}
 .goal-quick-action:active span{background:#d1ebde}
+
+.goal-line .goal-deadline.overdue{color:#b04140;font-weight:550}
+.goal-line .copy .goal-meta{display:flex;flex-wrap:wrap;gap:2px 0;align-items:baseline}
+.goal-meta .goal-deadline:before,.goal-meta .milestone-hint:before{content:'·';margin-inline:7px;color:#84938c;font-weight:400}
+.goal-meta .milestone-hint{font-weight:500}
+.goal-line .goal-progress{width:calc(100% - 30px - var(--gap));margin-right:0;height:5px}
+@media(max-width:760px){.goal-line .goal-progress{width:calc(100% - 27px - var(--gap))}}
