@@ -2,7 +2,7 @@ import {filters,revealRow} from './list-controls.js';
 import {dateField} from './date-picker.js';
 import {today,daysBetween} from './model.js';
 import {SCALE,milestoneValue,milestonePaid,quantityUnits} from './goal-math.js';
-import {canChangeGoalMode,changeGoalMode,setGoalCompleted,createGoal,deleteGoal,addGoalProgress,editGoalProgress,changeGoalStatus,changeGoalDeadline,changeGoalIcon,saveGoalMilestone,deleteGoalMilestone,goalProgress,goalEarned,goalPercent,milestoneReached} from './goal-model.js';
+import {canChangeGoalMode,changeGoalMode,setGoalCompleted,createGoal,deleteGoal,addGoalProgress,editGoalProgress,changeGoalStatus,changeGoalDeadline,changeCompletionPoints,changeGoalIcon,saveGoalMilestone,deleteGoalMilestone,goalProgress,goalEarned,goalPercent,milestoneReached} from './goal-model.js';
 const labels={active:'进行中',paused:'已暂停',abandoned:'已放弃',completed:'已完成'};
 const number=value=>new Intl.NumberFormat('zh-CN',{maximumFractionDigits:6}).format(value);
 const timestamp=value=>new Date(value).toLocaleString('zh-CN',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -14,11 +14,34 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
  const getGoal=id=>{const goal=getState().goals.find(g=>g.id===id);if(!goal)throw new Error('目标不存在。');return goal};
  const goalStatus=goal=>`<span class="badge goal-status ${goal.status}">${labels[goal.status]}</span>`;
  function deadlineLabel(goal,justChecked=false){const overdue=(justChecked||goal.status!=='completed')&&goal.deadline&&goal.deadline<today();return goal.deadline?`<span class="goal-deadline ${overdue?'overdue':''}">截止 ${date(goal.deadline)}${overdue?` · 已超期 ${daysBetween(today(),goal.deadline)} 天`:''}</span>`:'<span class="goal-deadline">未设截止日期</span>'}
- function progressBar(goal,detail=false){
-  const markers=detail?goal.milestones.map(m=>`<b aria-hidden="true" style="left:${milestoneValue(goal,m)/goal.targetValue*100}%"></b>`).join(''):'';
-  return `<div class="progress goal-progress" role="progressbar" aria-label="${esc(goal.title)}完成进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${goalPercent(goal)}"><i style="width:${goalPercent(goal)}%"></i>${markers}</div>`}
+ function progressBar(goal){
+  const total=quantityUnits(goal.targetValue),current=quantityUnits(goalProgress(goal));
+  const cuts=[...new Set(goal.milestones.map(m=>quantityUnits(milestoneValue(goal,m))))]
+   .filter(n=>n>0&&n<total).sort((a,b)=>a-b);
+  // Each segment represents the actual interval, even when milestones are uneven.
+  const segments=[...cuts,total].map((end,i)=>{
+   const start=i?cuts[i-1]:0;
+   const fill=Math.max(0,Math.min(1,(current-start)/(end-start)));
+   return `<span class="goal-segment" aria-hidden="true" style="width:${(end-start)*100/total}%"><i style="width:${fill*100}%"></i></span>`;
+  }).join('');
+  return `<div class="progress goal-progress" role="progressbar" aria-label="${esc(goal.title)}完成进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${goalPercent(goal)}" aria-valuetext="${number(goalProgress(goal))} / ${number(goal.targetValue)} ${esc(goal.unit)}">${segments}</div>`;
+ }
  function progressAmount(goal){
   return `<div class="goal-amount"><div class="goal-quantity"><strong>${number(goalProgress(goal))}</strong><span>/ ${number(goal.targetValue)} ${esc(goal.unit)}</span></div><b>${number(goalPercent(goal))}%</b></div>`;
+ }
+ function listTiming(goal){
+  if(!goal.deadline)return ''
+  const d=daysBetween(goal.deadline,today()),[y,m,n]=goal.deadline.split('-')
+  const fixed=(y===today().slice(0,4)?'':y+'年')+Number(m)+'月'+Number(n)+'日截止'
+  const text=goal.status!=='active'?fixed:d<0?'已超期 '+(-d)+' 天':d===0?'今天截止':d<=7?'还剩 '+d+' 天':fixed
+  return `<span class="goal-deadline ${goal.status==='active'&&d<=3?'overdue':''}">${text}</span>`
+ }
+ function near(goal){
+  if(goal.status!=='active')return ''
+  const upcoming=goal.milestones.map(m=>milestoneValue(goal,m)).filter(n=>n>goalProgress(goal)).sort((a,b)=>a-b)
+  if(!upcoming.length)return ''
+  const gap=(quantityUnits(upcoming[0])-quantityUnits(goalProgress(goal)))/SCALE
+  return gap/goal.targetValue<=.08||gap===1?`<span class="milestone-hint">距下一阶段还差 ${number(gap)} ${esc(goal.unit)}</span>`:''
  }
  function goalRow(goal){
   const once=goal.mode==='once',checked=tab==='current'&&goal.status==='completed';
@@ -35,8 +58,7 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
    <button class="row-open" data-action="goal-detail" data-id="${goal.id}">
     <span class="habit-icon">${icon(goal.icon||'target')}</span><span class="copy">
      <strong>${title}${tab==='history'?goalStatus(goal):''}</strong>
-     ${once?'':`<small>${number(goalProgress(goal))} / ${number(goal.targetValue)} ${esc(goal.unit)} · ${goalPercent(goal)}%</small>`}
-     ${goal.deadline?deadlineLabel(goal,checked):''}
+     ${once?listTiming(goal):`<small class="goal-meta"><span>${number(goalProgress(goal))} / ${number(goal.targetValue)} ${esc(goal.unit)}</span>${listTiming(goal)}</small>${near(goal)}`}
     </span>${action?'':icon('chevron-right')}</button>${action}${once?'':progressBar(goal)}</article>`;
  }
  const tabs=[['current','当前'],['history','历史']];
@@ -48,7 +70,7 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
   const all=getState().goals.slice().reverse();
   // Keep the committed row in place through the next tap. History uses the stored status.
   const list=all.filter(goal=>goalTab(goal)===tab||(tab==='current'&&goal.status==='completed'&&goal.mode==='once'&&justCompleted.has(goal.id)));
-  const create=(style='text-btn page-action')=>`<button class="${style}" data-action="goal-new" aria-haspopup="dialog">${icon('plus')}新建目标</button>`;
+  const create=(style='text-btn page-action')=>`<button class="${style}" data-action="goal-new" aria-label="新建目标" title="新建目标" aria-haspopup="dialog">${icon('plus')}${style==='btn'?'新建目标':''}</button>`;
   const header=`${head('目标','',tab==='history'||list.length?create():'')}
    <div class="section-tabs" role="group" aria-label="目标列表">${tabs.map(([id,label])=>`<button data-action="goal-tab" data-id="${id}" class="${tab===id?'selected':''}" aria-pressed="${tab===id}">${label}</button>`).join('')}</div>`;
   const rows=goals=>goals.map(goalRow).join('');
@@ -84,18 +106,18 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
   const count=form.querySelectorAll('[data-goal-milestone-row]').length;
   form.querySelector('[data-count]').textContent=count?count+' 个':'未设置';
  }
- function quantityFields(goal){return `<div class="field-row" data-progress-only><div><label for="goal-target">总进度</label><input id="goal-target" name="targetValue" type="number" inputmode="decimal" min="0.000001" max="1000000000" step="0.000001" required value="${goal?.targetValue??''}" placeholder="100"></div><div><label for="goal-unit">单位</label><input id="goal-unit" name="unit" maxlength="12" required value="${esc(goal?.unit??'')}" placeholder="题 / 页 / km"></div></div>`}
+ function quantityFields(goal){return `<div class="field-row" data-progress-only><div><label for="goal-target">目标总量</label><input id="goal-target" name="targetValue" type="number" inputmode="decimal" min="0.000001" max="1000000000" step="0.000001" required value="${goal?.targetValue??''}" placeholder="100"></div><div><label for="goal-unit">单位</label><input id="goal-unit" name="unit" maxlength="12" required value="${esc(goal?.unit??'')}" placeholder="题 / 页 / km"></div></div>`}
  function modeForm(id){
   const goal=getGoal(id),once=goal.mode==='once';
   if(!canChangeGoalMode(goal))throw new Error('已有进度或里程碑，不能切换完成方式。');
-  modal(once?'改为累计进度':'改为一次完成',`<form id="goal-mode-form" data-goal-form data-id="${id}">
+  modal(once?'改为累计进度':'改为清单事项',`<form id="goal-mode-form" data-goal-form data-id="${id}">
    <p>${esc(goal.title)}</p>
    ${once?quantityFields(goal):'<p>切换后可以直接勾选完成，截止日期和完成奖励保持不变。</p>'}
    <input type="hidden" name="mode" value="${once?'progress':'once'}">
    <div class="modal-actions"><button type="button" class="btn secondary" data-action="goal-detail" data-id="${id}">返回</button><button class="btn" type="submit">确认切换</button></div>
   </form>`);
  }
- function createForm(){modal('新建目标',`<form id="goal-create-form" data-goal-form><label for="goal-title">标题</label><input id="goal-title" name="title" maxlength="60" required>${choiceField('goalMode','完成方式',[['progress','累计进度'],['once','一次完成']],'progress','segmented')}${iconPicker('target','目标图标')}${quantityFields()}
+ function createForm(){modal('新建目标',`<form id="goal-create-form" data-goal-form><label for="goal-title">标题</label><input id="goal-title" name="title" maxlength="60" required>${choiceField('goalMode','完成方式',[['progress','累计进度'],['once','清单事项']],'progress','segmented')}${iconPicker('target','目标图标')}${quantityFields()}
    <div class="setting-line"><label for="goal-deadline-trigger">截止日期</label>${dateField({id:"goal-deadline",name:"deadline",label:"截止日期",placeholder:"未设置"})}</div>
    <div class="setting-line"><label for="goal-completion-points">完成奖励</label><div><input id="goal-completion-points" name="completionPoints" type="number" inputmode="numeric" min="0" max="1000000" step="1" value="100" required> 分</div></div>
    <details class="extra" data-progress-only><summary>里程碑 <span class="sub" data-count>未设置</span></summary>
@@ -151,9 +173,18 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
    </div>`;
   }).join('');
  }
- function historyText(entry,goal){
+ function historyRows(goal){
+  // Use the amount in effect at each grant or reversal, including older records.
+  let points=goal.history[0].completionPoints;
+  return goal.history.map(entry=>{
+   if(entry.type==='completionPoints')points=entry.to;
+   return `<li><span>${esc(historyText(entry,goal,points))}</span><time>${timestamp(entry.at)}</time></li>`;
+  }).reverse().join('');
+ }
+ function historyText(entry,goal,points){
+  if(entry.type==='completionPoints')return `完成奖励 ${number(entry.from)} → ${number(entry.to)} 分`;
   if(entry.type==='created')return '创建目标';
-  if(entry.type==='mode')return entry.to==='once'?'改为一次完成':'改为累计进度';
+  if(entry.type==='mode')return entry.to==='once'?'改为清单事项':'改为累计进度';
   if(entry.type==='status'&&goal.mode==='once'&&entry.reason==='progress')return entry.to==='completed'?'完成目标':'撤销完成';
   if(entry.type==='deadline')return `截止日期：${date(entry.from)} → ${date(entry.to)}`;
   if(entry.type==='status')return `${labels[entry.from]} → ${labels[entry.to]}${entry.reason==='progress'?(entry.to==='completed'?' · 进度达到 100%':' · 修正进度后恢复'):''}`;
@@ -162,7 +193,7 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
    const action={grant:'发放 '+change.points+' 分',revoke:'扣回 '+change.points+' 分',miss:'逾期未发奖',reset:'进度回退，积分不变'};
    return number(milestoneValue(goal,m))+' '+esc(goal.unit)+' 里程碑'+action[change.action];
   });
-  if(entry.completion)parts.push(`完成奖励${entry.completion==='grant'?'发放':'回滚'} ${number(goal.completionPoints)} 分`);
+  if(entry.completion)parts.push(`完成奖励${entry.completion==='grant'?'发放':'回滚'} ${number(points)} 分`);
   return parts.join('；');
  }
  function progressDetails(goal,milestones){
@@ -179,19 +210,19 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
   if(goal.status==='completed')return goal.mode==='once'? `<button class="text-btn" data-action="goal-undo" data-id="${id}">撤销完成</button>`:'';
   if(goal.status!=='active')return `<button class="btn outline detail-cta" data-action="goal-status" data-id="${id}/active">恢复目标</button>`;
   return goal.mode==='once'?
-   `<button class="btn detail-cta" data-action="goal-complete" data-id="${id}">${icon('check')}标为完成</button>`:
-   `<button class="btn detail-cta" data-action="goal-progress" data-id="${id}" aria-haspopup="dialog">${icon('plus')}记进度</button>`;
+   `<button class="goal-quick-action" data-action="goal-complete" data-id="${id}"><span>${icon('check')}标为完成</span></button>`:
+   `<button class="goal-quick-action" data-action="goal-progress" data-id="${id}" aria-haspopup="dialog"><span>${icon('plus')}记进度</span></button>`;
  }
  function goalOptions(goal){
   const id=goal.id,once=goal.mode==='once';
   const deadlineChanges=goal.history.filter(e=>e.type==='deadline');
   return `<div id="detail-options" hidden>
    <button class="goal-option" data-action="goal-icon" data-id="${id}">更换图标${icon('chevron-right')}</button>
-   ${canChangeGoalMode(goal)?`<button class="goal-option" data-action="goal-mode" data-id="${id}">改为${once?'累计进度':'一次完成'}${icon('chevron-right')}</button>`:''}
+   ${canChangeGoalMode(goal)?`<button class="goal-option" data-action="goal-mode" data-id="${id}">改为${once?'累计进度':'清单事项'}${icon('chevron-right')}</button>`:''}
    <button class="goal-option" data-action="goal-deadline" data-id="${id}">截止日期<span class="goal-deadline ${goal.status!=='completed'&&goal.deadline&&goal.deadline<today()?'overdue':''}">${date(goal.deadline)}</span>${icon('chevron-right')}</button>
    ${deadlineChanges.length?`<details class="goal-history"><summary>截止日期历史</summary><ul><li><span>原始截止日期：${date(goal.history[0].deadline)}</span><time>${timestamp(goal.createdAt)}</time></li>${deadlineChanges.map(e=>`<li><span>${date(e.from)} → ${date(e.to)}</span><time>${timestamp(e.at)}</time></li>`).join('')}</ul></details>`:''}
    <details class="goal-history"><summary>目标与积分记录<span class="sub">${goal.history.length}</span></summary>
-    <ul>${[...goal.history].reverse().map(entry=>`<li><span>${esc(historyText(entry,goal))}</span><time>${timestamp(entry.at)}</time></li>`).join('')}</ul>
+    <ul>${historyRows(goal)}</ul>
    </details>
    <div class="goal-management">
     ${goal.status==='active'?`<button data-action="goal-status" data-id="${id}/paused">暂停目标</button>`:''}
@@ -205,17 +236,20 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
   const earned=goalEarned(goal);
   const milestones=[...goal.milestones].sort((a,b)=>milestoneValue(goal,a)-milestoneValue(goal,b));
   modal(goal.title,`<div class="goal-detail">
-   ${once?'':progressAmount(goal)+progressBar(goal,true)+nextMilestone(goal,milestones)}
+   ${once?'':progressAmount(goal)+progressBar(goal)+nextMilestone(goal,milestones)}
    <div class="row detail-outcome">
-    <div class="detail-payoff"><span>${done?'已获积分':'完成奖励'}</span>
-     <strong>${icon('coin')}${number(done?earned:goal.completionPoints)}<span class="sr-only"> 分</span></strong>
-     ${!done&&earned?`<small>已获 ${number(earned)} 分</small>`:''}
+    <div class="detail-payoff">
+     ${done?`<span>已获积分</span><strong>${icon('coin')}${number(earned)}<span class="sr-only"> 分</span></strong>`:`
+     <button type="button" class="edit-goal-reward" data-action="goal-reward" data-id="${id}" aria-label="修改完成奖励，当前 ${number(goal.completionPoints)} 分" aria-haspopup="dialog">
+      <span>完成奖励</span><strong>${icon('coin')}${number(goal.completionPoints)}${icon('edit')}</strong>
+     </button>
+     ${earned?`<small>已获 ${number(earned)} 分</small>`:''}`}
     </div>
     ${goalAction(goal)}
    </div>
    ${goalOptions(goal)}
    ${once?'':progressDetails(goal,milestones)}
-  </div>`,{art:goal.icon||'target',caption:`${goalStatus(goal)}${!done&&goal.deadline?deadlineLabel(goal):`<span>${done?timestamp(goal.completedAt):once?'一次完成':'累计进度'}</span>`}`});
+  </div>`,{art:goal.icon||'target',caption:`${goalStatus(goal)}${!done&&goal.deadline?deadlineLabel(goal):`<span>${done?timestamp(goal.completedAt):once?'清单事项':'累计进度'}</span>`}`});
  }
  function progressForm(key,editing=false){
   const [id,eventId]=key.split('/'),goal=getGoal(id),entry=editing?goal.progressEvents.find(e=>e.id===eventId):null;
@@ -223,6 +257,27 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
   if(!editing&&goal.status!=='active')throw new Error('请先恢复目标，再添加进度。');
   const max=(quantityUnits(goal.targetValue)-Math.round(goalProgress(goal)*SCALE)+(entry?quantityUnits(entry.value):0))/SCALE;
   modal(editing?'修改进度':'增加进度',`<form id="goal-progress-form" data-goal-form data-id="${id}" data-event-id="${entry?.id||''}"><p>${esc(goal.title)}<br>当前 ${number(goalProgress(goal))} / ${number(goal.targetValue)} ${esc(goal.unit)}</p>${entry?`<p>原记录：+${number(entry.value)} ${esc(goal.unit)} · ${timestamp(entry.createdAt)}</p>`:''}<label for="goal-progress-value">${editing?'这条记录的进度':'本次增加'}（${esc(goal.unit)}）</label><input id="goal-progress-value" name="value" type="number" inputmode="decimal" min="0.000001" max="${max}" step="0.000001" required ${entry?`value="${entry.value}"`:'autofocus placeholder="例如：3"'}><p class="form-note">${editing?'填写修改后的正数，无需输入负数。保存时会重新结算里程碑和完成奖励；若扣回积分后余额不足，此次修改不会保存。':`最多可增加 ${number(max)} ${esc(goal.unit)}，达到目标时自动完成并发放奖励。`}</p><div class="modal-actions"><button type="button" class="btn secondary" data-action="goal-detail" data-id="${id}">返回</button><button class="btn" type="submit">${editing?'保存并重新结算':'增加进度'}</button></div></form>`);
+ }
+ function rewardForm(id){
+  const goal=getGoal(id),current=goal.completionPoints;
+  if(goal.status==='completed')throw new Error('已完成的目标不能修改完成奖励。');
+  modal('修改完成奖励',`<form id="goal-reward-form" data-goal-form data-id="${id}">
+   <p>${esc(goal.title)} · 当前 ${number(current)} 分</p>
+   <label for="goal-reward-value">完成奖励（分）</label>
+   <input id="goal-reward-value" name="completionPoints" type="number" inputmode="numeric" min="0" max="1000000" step="1" required value="${current}" aria-describedby="goal-reward-note">
+   <p class="form-note" id="goal-reward-note" role="status"></p>
+   <div class="modal-actions"><button type="button" class="btn secondary" data-action="goal-detail" data-id="${id}">返回</button><button type="submit" class="btn">保存</button></div>
+  </form>`);
+  const input=document.querySelector('#goal-reward-value'),note=document.querySelector('#goal-reward-note');
+  const save=document.querySelector('button[form="goal-reward-form"]');
+  function preview(){
+   const valid=input.validity.valid;
+   save.disabled=!!input.form.dataset.conflict||!valid||input.valueAsNumber===current;
+   note.classList.toggle('invalid',!valid);
+   note.textContent=valid?'完成目标时发放，设为 0 分可取消完成奖励。'+(goal.milestones.length?'里程碑奖励不变。':''):'请输入 0 到 1,000,000 之间的整数。';
+  }
+  input.addEventListener('input',preview);
+  preview();
  }
  function iconForm(id){const goal=getGoal(id);modal('更换目标图标',`<form id="goal-icon-form" data-goal-form data-id="${id}"><p>${esc(goal.title)}</p>${iconPicker(goal.icon||'target','目标图标')}<div class="modal-actions"><button type="button" class="btn secondary" data-action="goal-detail" data-id="${id}">返回</button><button class="btn" type="submit">保存图标</button></div></form>`)}
  function deadlineForm(id){const goal=getGoal(id);modal('修改截止日期',`<form id="goal-deadline-form" data-goal-form data-id="${id}"><p>${esc(goal.title)}<br>当前截止日期：${date(goal.deadline)}</p><label for="goal-new-deadline-trigger">新的截止日期</label>${dateField({id:"goal-new-deadline",name:"deadline",value:goal.deadline||"",label:"截止日期",placeholder:"未设截止日期"})}<p class="form-note">留空表示不设置截止日期。每次修改都会保留历史，目标状态不会改变。</p><div class="modal-actions"><button type="button" class="btn secondary" data-action="goal-detail" data-id="${id}">返回</button><button class="btn" type="submit">保存日期</button></div></form>`)}
@@ -238,7 +293,7 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
  }
  function resultMessage(result){return result.status==='completed'?`目标已完成${result.pointsDelta>0?`，+${result.pointsDelta} 分`:''}`:result.pointsDelta>0?`已保存，+${result.pointsDelta} 分`:result.pointsDelta<0?`已保存，扣回 ${-result.pointsDelta} 分`:'已保存'}
  const actions={
-  'goal-mode':modeForm,
+  'goal-mode':modeForm,'goal-reward':rewardForm,
   'goal-delete':id=>{
    const goal=getGoal(id);
    confirm('删除目标？',`「${esc(goal.title)}」和所有进度记录将永久删除，无法恢复。保留已获得的 ${number(goalEarned(goal))} 分。`,'goal-confirm-delete',id,'确认删除');
@@ -273,7 +328,18 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
   if(form.id==='goal-create-form'){
    const mode=data.get('goalMode');
    const milestones=mode==='once'?[]:[...form.querySelectorAll('[data-goal-milestone-row]')].map(row=>({value:Number(row.querySelector('[name="milestoneValue"]').value),deadline:row.querySelector('[name="milestoneDeadline"]').value||null,points:Number(row.querySelector('[name="milestonePoints"]').value)}));
-   const goal=commit(s=>createGoal(s,{mode,title:data.get('title').trim(),icon:data.get('icon'),targetValue:Number(data.get('targetValue')),unit:data.get('unit'),completionPoints:Number(data.get('completionPoints')),deadline:data.get('deadline')||null,milestones}));reveal(goal.id,true);toast('新目标已创建');return;
+   const goal=commit(s=>createGoal(s,{mode,title:data.get('title').trim(),icon:data.get('icon'),targetValue:Number(data.get('targetValue')),unit:data.get('unit'),completionPoints:Number(data.get('completionPoints')),deadline:data.get('deadline')||null,milestones}));close();tab='current';historyFilter='all';
+   if(mode==='once')folds.set('checklist',true)
+   navigate();render();revealRow('goal-detail',goal.id)
+   document.querySelector(`[data-action="goal-detail"][data-id="${goal.id}"]`)?.closest('article')?.classList.add('added')
+   toast(mode==='once'?'已添加到清单':'已创建目标');return;
+  }
+  if(form.id==='goal-reward-form'){
+   const points=form.elements.completionPoints.valueAsNumber;
+   commit(s=>changeCompletionPoints(s,id,points));
+   detail(id);
+   toast('完成奖励已更新');
+   return;
   }
   if(form.id==='goal-icon-form'){commit(s=>changeGoalIcon(s,id,data.get('icon')));reveal(id);toast('目标图标已更新');return}
   if(form.id==='goal-progress-form'){

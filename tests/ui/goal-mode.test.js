@@ -33,6 +33,8 @@ test('create, check, undo and convert goals across current, checklist and histor
  assert.ok(!get('#goal-unit').disabled);
  mode('once');
  get('#goal-create-form').requestSubmit();
+ assert.equal(get('#dialog').open,false);
+ get('.goal-once [data-action=goal-detail]').click();
  assert.doesNotMatch(get('.goal-detail').textContent,/里程碑|进度记录|100%/);
  act('close');
  assert.equal(selected(),'当前');
@@ -102,6 +104,8 @@ test('compact header creates a goal, supports dated milestones, icon choice and 
  section.querySelector('summary').click();submit();
  assert.equal(state().goals[0].icon,'park');
  assert.equal(state().goals[0].milestones[0].value,100);
+ assert.equal(get('#dialog').open,false);
+ act('goal-detail');
  assert.match(get('.goal-milestone-row').textContent,/已逾期/);
  act('close');act('goal-progress');get('#goal-progress-value').value='217';
  get('#goal-progress-form').requestSubmit();
@@ -110,4 +114,34 @@ test('compact header creates a goal, supports dated milestones, icon choice and 
  act('detail-options');act('goal-delete');assert.equal(state().goals.length,1);
  act('goal-confirm-delete');assert.equal(state().goals.length,0);
  assert.equal(balance(state()),100);
+});
+
+test('goal rewards are editable until completion, with proportional milestone segments',async t=>{
+ const {document,window}=setupDOM(t),s=initialState();
+ createGoal(s,{title:'读书',targetValue:10,unit:'本',completionPoints:100,milestones:[{value:8,points:20},{value:2,points:10}]});
+ localStorage.setItem(LOCAL_DATA_KEY,JSON.stringify(s));
+ await import('../../src/app.js?reward-edit');
+ const get=q=>{const el=document.querySelector(q);assert.ok(el,q);return el};
+ const act=a=>get('[data-action="'+a+'"]').click();
+ const data=()=>validate(JSON.parse(localStorage.getItem(LOCAL_DATA_KEY)));
+ get('[data-page="goals"]').click();
+ act('goal-detail');
+ for(const scope of ['.goal-line','.goal-detail']){
+  const bars=document.querySelectorAll(scope+' .goal-segment');
+  assert.deepEqual([...bars].map(el=>el.style.width),['20%','60%','20%']);
+ }
+ act('goal-reward');
+ const reward=get('#goal-reward-value'),save=get('.compact-head [type=submit]');
+ assert.equal(reward.value,'100');
+ assert.ok(save.disabled);
+ reward.value='150';reward.dispatchEvent(new window.Event('input',{bubbles:true}));
+ save.click();
+ assert.equal(data().goals[0].completionPoints,150);
+ assert.equal(balance(data()),0);
+ assert.match(get('#detail-options').textContent,/100 → 150 分/);
+ get('.goal-detail [data-action=goal-progress]').click();
+ get('#goal-progress-value').value='10';get('#goal-progress-form').requestSubmit();
+ assert.equal(balance(data()),180);
+ assert.equal(document.querySelector('[data-action=goal-reward]'),null);
+ assert.match(get('.detail-payoff').textContent,/已获积分/);
 });

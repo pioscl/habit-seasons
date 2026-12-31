@@ -2,7 +2,7 @@ import {populatedState} from './fixtures.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validate,upgrade,balance,today,startCycle,checkIn,undoCheckIn,redeem} from '../src/model.js';
-import {deleteGoal,changeGoalMode,setGoalCompleted,createGoal,addGoalProgress,editGoalProgress,changeGoalStatus,changeGoalDeadline,changeGoalIcon,saveGoalMilestone,deleteGoalMilestone,goalProgress,goalEarned,goalPercent,milestoneReached} from '../src/goal-model.js';
+import {changeCompletionPoints,deleteGoal,changeGoalMode,setGoalCompleted,createGoal,addGoalProgress,editGoalProgress,changeGoalStatus,changeGoalDeadline,changeGoalIcon,saveGoalMilestone,deleteGoalMilestone,goalProgress,goalEarned,goalPercent,milestoneReached} from '../src/goal-model.js';
 const fields=()=>({title:'LeetCode 100 道',targetValue:100,unit:'题',completionPoints:500,deadline:null,milestones:[{percentage:25,points:50},{percentage:50,points:100},{percentage:80,points:150}]});
 function setup(overrides={}){const s=populatedState(),g=createGoal(s,{...fields(),...overrides});return {s,id:g.id}}
 const goal=(s,id)=>s.goals.find(g=>g.id===id);
@@ -223,4 +223,41 @@ test('permanent deletion retains settled points including spent points across ba
  addGoalProgress(s,second.id,25);changeGoalStatus(s,second.id,'abandoned');deleteGoal(s,second.id);
  assert.equal(balance(upgrade(JSON.parse(JSON.stringify(s)))),before+50);
  for(const deletedGoalPoints of [-1,1.5,'50',null])assert.throws(()=>upgrade({...s,deletedGoalPoints}));
+});
+
+test('editing the completion reward preserves earned milestones and validates the reward history',()=>{
+ const {s,id}=setup();
+ addGoalProgress(s,id,25);
+ const original=structuredClone(goal(s,id));
+ for(const invalid of [-1,1.5,1000001,NaN,'20'])unchanged(s,()=>changeCompletionPoints(s,id,invalid));
+ changeCompletionPoints(s,id,500);
+ assert.deepEqual(goal(s,id),original);
+ assert.equal(changeCompletionPoints(s,id,120).pointsDelta,0);
+ assert.equal(goal(s,id).history[0].completionPoints,500);
+ assert.deepEqual(goal(s,id).milestones,original.milestones);
+ assert.equal(balance(s),50);
+ assert.equal(addGoalProgress(s,id,75).pointsDelta,370);
+ assert.equal(balance(s),420);
+ unchanged(s,()=>changeCompletionPoints(s,id,100));
+ const replay=upgrade(JSON.parse(JSON.stringify(s)));
+ assert.deepEqual(replay,s);
+ const fake=goal(replay,id);
+ fake.history.find(h=>h.type==='completionPoints').from=0;
+ assert.throws(()=>validate(replay),/完成奖励/);
+ const bad=structuredClone(s),locked=goal(bad,id);
+ locked.history.push({id:'late',type:'completionPoints',from:120,to:500,at:locked.completedAt});
+ locked.completionPoints=500;
+ assert.throws(()=>validate(bad),/已完成/);
+});
+
+test('a checklist goal locks its reward when complete and keeps prior grants after undo',()=>{
+ const {s,id}=setup({mode:'once',milestones:[]});
+ setGoalCompleted(s,id,true);
+ unchanged(s,()=>changeCompletionPoints(s,id,0));
+ assert.equal(setGoalCompleted(s,id,false).pointsDelta,-500);
+ changeCompletionPoints(s,id,0);
+ assert.equal(setGoalCompleted(s,id,true).pointsDelta,0);
+ unchanged(s,()=>changeCompletionPoints(s,id,1));
+ assert.equal(balance(s),0);
+ validate(s);
 });
