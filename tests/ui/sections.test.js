@@ -82,7 +82,12 @@ test('mixed lists use separate sections, durable manual folds and isolated progr
  click('#toggle-paused');click('#rows-paused [data-action=goal-status]');click('#dialog .close');
  assert.equal(document.querySelector('#rows-paused'),null);
  assert.equal(get('#toggle-checklist span').textContent,'2');
- click('#toggle-checklist');click('[data-action=goal-new][data-id=once]');
+ assert.equal(document.querySelectorAll('[data-action=goal-new]').length,1);
+ click('#toggle-checklist');
+ assert.equal(get('#rows-checklist').hidden,true);
+ assert.equal(document.querySelectorAll('[data-action=goal-new]').length,1);
+ click('.page-head [data-action=goal-new]');
+ click('[name=goalMode][value=once]');
  get('#goal-title').value='博物馆';get('#goal-create-form').requestSubmit();click('#dialog .close');
  assert.equal(get('#rows-checklist').hidden,false);
  assert.equal(get('#rows-checklist strong').textContent,'博物馆');

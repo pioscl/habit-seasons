@@ -60,9 +60,8 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
   const once=list.filter(g=>g.mode==='once'&&g.status!=='paused');
   const progress=list.filter(g=>g.mode!=='once'&&g.status==='active');
   const paused=list.filter(g=>g.status==='paused');
-  const add=`<button class="text-btn" data-action="goal-new" data-id="once" aria-label="新建清单目标" aria-haspopup="dialog">${icon('plus')}</button>`;
   const checklist=once.length?folds.section('checklist','清单',once.filter(g=>g.status==='active').length,rows(once),
-   {expanded:!progress.length,action:add}):'';
+   {expanded:!progress.length}):'';
   const later=paused.length?folds.section('paused','已暂停',paused.length,rows(paused)):'';
   const content=checklist+rows(progress)+later||`<div class="empty">${icon('goals')}<h3>暂无当前目标</h3><p>设定累计进度，或添加一次就能完成的清单事项。</p>${create('btn')}</div>`;
   return {key:tab,header,content};
@@ -96,7 +95,7 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
    <div class="modal-actions"><button type="button" class="btn secondary" data-action="goal-detail" data-id="${id}">返回</button><button class="btn" type="submit">确认切换</button></div>
   </form>`);
  }
- function createForm(mode){modal('新建目标',`<form id="goal-create-form" data-goal-form><label for="goal-title">标题</label><input id="goal-title" name="title" maxlength="60" required>${choiceField('goalMode','完成方式',[['progress','累计进度'],['once','一次完成']],mode==='once'?'once':'progress','segmented')}${iconPicker('target','目标图标')}${quantityFields()}
+ function createForm(){modal('新建目标',`<form id="goal-create-form" data-goal-form><label for="goal-title">标题</label><input id="goal-title" name="title" maxlength="60" required>${choiceField('goalMode','完成方式',[['progress','累计进度'],['once','一次完成']],'progress','segmented')}${iconPicker('target','目标图标')}${quantityFields()}
    <div class="setting-line"><label for="goal-deadline-trigger">截止日期</label>${dateField({id:"goal-deadline",name:"deadline",label:"截止日期",placeholder:"未设置"})}</div>
    <div class="setting-line"><label for="goal-completion-points">完成奖励</label><div><input id="goal-completion-points" name="completionPoints" type="number" inputmode="numeric" min="0" max="1000000" step="1" value="100" required> 分</div></div>
    <details class="extra" data-progress-only><summary>里程碑 <span class="sub" data-count>未设置</span></summary>

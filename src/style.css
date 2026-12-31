@@ -621,15 +621,13 @@ fieldset legend{margin-top:0}
  .icon-picker:is(.swipe-next,.swipe-previous){animation:swipe-in .16s ease-out}
 }
 
-/* Shared list sections. A shortcut next to the heading is a separate tap target. */
+/* Shared collapsible list sections. */
 .section-heading,.section-heading h2 button{display:flex;align-items:center;gap:8px}
 .section-heading h2{flex:1;min-width:0}
 .section-heading h2 button{width:100%;min-height:52px;text-align:left;font-size:14px;font-weight:550}
 .section-heading h2 span{color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
 .section-heading h2 svg{width:18px;height:18px}
 .section-heading [aria-expanded=true] svg{transform:rotate(90deg)}
-.section-heading .text-btn{width:52px;min-height:48px;margin-right:-10px}
-.section-heading .text-btn svg{width:22px;height:22px}
 .list-section+.list-section,.list-section+.goal-line,.goal-line+.list-section{border-top:1px solid var(--line)}
 .list-filters{display:flex;gap:4px;flex-wrap:wrap}
 .list-filters button{position:relative;isolation:isolate;font-size:13px;padding:0 12px;color:var(--muted)}
