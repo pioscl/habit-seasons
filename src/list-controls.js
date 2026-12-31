@@ -22,12 +22,12 @@ export function createFolds(){
   control.setAttribute('aria-expanded',String(open));
   document.getElementById('rows-'+key).hidden=!open;
  }
- function section(key,label,count,body,{expanded=false,action=''}={}){
+ function section(key,label,count,body,{expanded=false}={}){
   const stored=preferences()[key];
   const open=overrides.get(key)??(typeof stored==='boolean'?stored:expanded);
   return `<section class="list-section" aria-labelledby="toggle-${key}">
    <div class="section-heading"><h2><button id="toggle-${key}" data-action="toggle-section" data-id="${key}" aria-expanded="${open}" aria-controls="rows-${key}">
-    ${renderIcon('chevron-right')}${label}<span>${count}</span></button></h2>${action}</div>
+    ${renderIcon('chevron-right')}${label}<span>${count}</span></button></h2></div>
    <div id="rows-${key}" ${open?'':'hidden'}>${body}</div></section>`;
  }
  return {section,set,reset:()=>overrides.clear(),toggle(key){

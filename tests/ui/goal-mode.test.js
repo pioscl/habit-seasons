@@ -43,8 +43,10 @@ test('create, check, undo and convert goals across current, checklist and histor
  act('goal-complete');
  assert.equal(balance(state()),100);
  assert.equal(get('#rows-checklist .check').dataset.action,'goal-undo');
- get('[data-action="goal-new"][data-id="once"]').click();
- assert.equal(get('#goal-create-form').elements.goalMode.value,'once');
+ assert.equal(document.querySelectorAll('[data-action="goal-new"]').length,1);
+ act('goal-new');
+ assert.equal(get('#goal-create-form').elements.goalMode.value,'progress');
+ mode('once');
  assert.ok(get('#goal-target').disabled);
  assert.ok(get('#goal-unit').closest('[hidden]'));
  act('close');
