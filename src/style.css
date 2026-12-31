@@ -625,7 +625,8 @@ fieldset legend{margin-top:0}
 .section-heading h2 span{color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
 .section-heading h2 svg{width:18px;height:18px}
 .section-heading [aria-expanded=true] svg{transform:rotate(90deg)}
-.list-section+.list-section,.list-section+.goal-line,.goal-line+.list-section{border-top:1px solid var(--line)}
+.list-section:not([hidden])+.list-section,.list-section:not([hidden])+.goal-line,.goal-line+.list-section{border-top:1px solid var(--line)}
+.pinned-section-heading{border-bottom:1px solid var(--line)}
 .list-filters{display:flex;gap:4px;flex-wrap:wrap}
 .list-filters button{position:relative;isolation:isolate;font-size:13px;padding:0 12px;color:var(--muted)}
 .list-filters button[aria-pressed=true]{color:var(--accent);font-weight:550}
@@ -723,8 +724,8 @@ fieldset legend{margin-top:0}
 
 /* Match fold controls across sections. */
 .quick-completed-group summary,.section-heading h2 button{gap:6px;font-size:14px;font-weight:550;min-height:50px}
-.quick-completed-group summary svg,.section-heading h2 button svg{order:2;color:var(--text-tertiary);height:16px;width:16px}
-.quick-completed-group summary span,.section-heading h2 button span{margin-left:auto;font-size:14px}
+.quick-completed-group summary svg,.section-heading h2 button svg{flex:none;color:var(--text-tertiary);height:16px;width:16px}
+.quick-completed-group summary span,.section-heading h2 button span{font-size:14px}
 .quick-completed-group summary{color:#506258}
 .habit-group.optional h2,.habit-group.met h2{font-size:14px;color:var(--muted);font-weight:500}
 .mini-progress:has(.step){display:flex;gap:2px;background:none;width:64px}

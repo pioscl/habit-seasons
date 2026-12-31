@@ -48,10 +48,17 @@ test('mixed lists use separate sections, durable manual folds and isolated progr
  const {page,click,get,read,document,window}=await open(t,s,'mixed');
  page('goals');
  assert.equal(get('#rows-checklist').hidden,true);
+ assert.equal(get('.list-header #toggle-checklist').getAttribute('aria-controls'),'rows-checklist');
+ assert.ok(get('.page-list #rows-checklist'));
+ assert.equal(document.querySelector('.page-list #toggle-checklist'),null);
  assert.equal(get('#rows-paused').hidden,true);
  assert.equal(get('.page-list > .goal-line .goal-add-progress').dataset.id,progress.id);
  assert.equal(get('#rows-paused .text-btn').dataset.action,'goal-status');
- click('#toggle-checklist');page('home');page('goals');
+ get('.page-list').scrollTop=300;
+ click('#toggle-checklist');
+ assert.equal(get('.page-list').scrollTop,0);
+ assert.equal(get('.list-header #toggle-checklist').getAttribute('aria-expanded'),'true');
+ page('home');page('goals');
  assert.equal(get('#rows-checklist').hidden,false);
  assert.equal(get('#toggle-checklist span').textContent,'2');
  const fail=t.mock.method(window.Storage.prototype,'setItem',()=>{throw Error('quota')});
@@ -73,6 +80,7 @@ test('mixed lists use separate sections, durable manual folds and isolated progr
  assert.equal(balance(read()),0);
  click('#rows-checklist .check');
  click('[data-action=goal-tab][data-id=history]');
+ assert.equal(document.querySelector('#toggle-checklist'),null);
  click('[data-action=goal-filter][data-id=abandoned]');
  assert.equal(document.querySelector('.goal-line'),null);
  click('[data-action=goal-filter][data-id=completed]');

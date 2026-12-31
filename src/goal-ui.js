@@ -85,11 +85,11 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
   const once=list.filter(g=>g.mode==='once'&&g.status!=='paused');
   const progress=list.filter(g=>g.mode!=='once'&&g.status==='active');
   const paused=list.filter(g=>g.status==='paused');
-  const checklist=once.length?folds.section('checklist','清单',once.filter(g=>g.status==='active').length,rows(once),
-   {expanded:!progress.length}):'';
+  const checklist=once.length?folds.pinnedSection('checklist','清单',once.filter(g=>g.status==='active').length,rows(once),
+   {expanded:!progress.length}):{header:'',content:''};
   const later=paused.length?folds.section('paused','已暂停',paused.length,rows(paused)):'';
-  const content=checklist+rows(progress)+later||`<div class="empty">${icon('goals')}<h3>暂无当前目标</h3><p>设定累计进度，或添加一次就能完成的清单事项。</p>${create('btn')}</div>`;
-  return {key:tab,header,content};
+  const content=checklist.content+rows(progress)+later||`<div class="empty">${icon('goals')}<h3>暂无当前目标</h3><p>设定累计进度，或添加一次就能完成的清单事项。</p>${create('btn')}</div>`;
+  return {key:tab,header:header+checklist.header,content};
  }
 
  function milestoneRow(){
