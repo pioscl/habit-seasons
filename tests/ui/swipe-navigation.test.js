@@ -55,8 +55,8 @@ test('touch navigation uses the existing date and subtab controls',async t=>{
   assert.equal(localStorage.getItem(LOCAL_DATA_KEY),raw);
  });
 
- await t.test('all four subtab groups respect order and stop at both ends',()=>{
-  for(const [name,...tabs] of [['templates','习惯模板','已停用'],['goals','进度','清单','历史'],['gift','待兑换','兑换记录'],['history','上次','已归档','达标习惯']]){
+ await t.test('the three subtab groups respect order and stop at both ends',()=>{
+  for(const [name,...tabs] of [['templates','习惯库','往期'],['goals','当前','历史'],['gift','待兑换','兑换记录']]){
    page(name);
    assert.equal(active(),tabs[0]);
    for(const next of tabs.slice(1)){
@@ -87,15 +87,15 @@ test('touch navigation uses the existing date and subtab controls',async t=>{
    assert.equal(swipe('.page-list',dx,dy,x),false);
   }
   assert.equal(swipe('.nav button',-130),false);
-  assert.equal(active(),'上次');
+  assert.equal(document.querySelector('.section-tabs'),null);
   get('.activity-list .row-open').click();
   assert.ok(get('#dialog').open);
   assert.equal(swipe('.modal-body',-120),false);
   assert.equal(swipe('.page-list',-120),false);
   get('#dialog .close').click();
-  assert.equal(active(),'上次');
-  get('[data-action="history-cycles"]').click();
-  assert.equal(active(),'已归档');
+  assert.equal(document.querySelector('.section-tabs'),null);
+  assert.equal(swipe('.activity-list',-120),false);
+  assert.match(get('main').textContent,/换被套/);
   assert.equal(localStorage.getItem(LOCAL_DATA_KEY),raw);
  });
 
@@ -106,12 +106,48 @@ test('touch navigation uses the existing date and subtab controls',async t=>{
    touch(list,'touchstart',point(195));
    touch(list,event,...points);
    assert.equal(touch(list,'touchend',point(80)),false);
-   assert.equal(active(),'习惯模板');
+   assert.equal(active(),'习惯库');
   }
   touch(list,'touchstart',point(195));
   assert.equal(touch(list,'touchend',point(80,300,2)),false);
   get('.topbar-settings').click();
   assert.equal(swipe('.main',-120),false);
   assert.ok(get('.topbar-settings[aria-current]'));
+ });
+
+ await t.test('swiping picker grids and category buttons only changes the visible icons',()=>{
+  for(const [name,open,picker] of [
+   ['home','add-habit','.pick-art'],['goals','goal-new','.pick-art'],
+   ['gift','edit-reward','.pick-art'],['history','activity-new','.activity-art summary']
+  ]){
+   page(name);
+   get('main [data-action="'+open+'"]').click();
+   if(name==='home')get('[data-action="new-and-start"]').click();
+   get(picker).click();
+   const group=()=>get('.icon-categories [aria-pressed=true]').dataset.id;
+   const value=()=>get('[name=icon]:checked').value;
+   const original=value(),main=get('main').innerHTML;
+   const grid='.icon-picker:not([hidden]) label span svg';
+   get('.icon-categories button').click();
+   assert.equal(swipe(grid,100),true);
+   assert.equal(group(),'0');
+   assert.equal(swipe(grid,-98,8),true);
+   assert.equal(group(),'1');
+   assert.equal(get('.icon-picker:not([hidden])').dataset.iconGroup,'1');
+   assert.equal(swipe(grid,-10,120),false);
+   assert.equal(swipe(grid,-100,3,20),false);
+   assert.equal(group(),'1');
+   assert.equal(swipe('.icon-categories [aria-pressed=true]',95),true);
+   assert.equal(group(),'0');
+   get('.icon-categories button:last-child').click();
+   const last=group();
+   assert.ok(swipe(grid,-110));
+   assert.equal(group(),last);
+   assert.equal(value(),original);
+   assert.equal(get('main').innerHTML,main);
+   assert.equal(get('#dialog').open,true);
+   get('#dialog .close').click();
+  }
+  assert.equal(localStorage.getItem(LOCAL_DATA_KEY),raw);
  });
 });

@@ -5,7 +5,7 @@ import {LOCAL_DATA_KEY} from '../../src/local-data.js';
 import {initialState,balance,validate} from '../../src/model.js';
 import {createGoal} from '../../src/goal-model.js';
 
-test('create, check, undo and convert goals across progress, checklist and history tabs',async t=>{
+test('create, check, undo and convert goals across current, checklist and history',async t=>{
  const {document}=setupDOM(t);
  const s=initialState();
  createGoal(s,{title:'游泳',targetValue:100,unit:'km',completionPoints:50});
@@ -16,7 +16,7 @@ test('create, check, undo and convert goals across progress, checklist and histo
  const state=()=>validate(JSON.parse(localStorage.getItem(LOCAL_DATA_KEY)));
  get('[data-page="goals"]').click();
  const selected=()=>get('[data-action="goal-tab"].selected').textContent;
- assert.equal(selected(),'进度');
+ assert.equal(selected(),'当前');
  const plus=get('.goal-line [data-action="goal-progress"]');
  assert.equal(plus.getAttribute('aria-label'),'为游泳记录进度');
  assert.doesNotMatch(plus.textContent,/记进度/);
@@ -35,13 +35,15 @@ test('create, check, undo and convert goals across progress, checklist and histo
  get('#goal-create-form').requestSubmit();
  assert.doesNotMatch(get('.goal-detail').textContent,/里程碑|进度记录|100%/);
  act('close');
- assert.equal(selected(),'清单');
- assert.equal(document.querySelectorAll('.goal-line .progress').length,0);
+ assert.equal(selected(),'当前');
+ assert.ok(!get('#rows-checklist').hidden);
+ assert.equal(document.querySelectorAll('#rows-checklist .progress').length,0);
+ assert.equal(document.querySelectorAll('.goal-line .progress').length,1);
  assert.doesNotMatch(get('.goal-once').textContent,/0%|记进度/);
  act('goal-complete');
  assert.equal(balance(state()),100);
- assert.match(get('.empty').textContent,/清单为空/);
- act('goal-new');
+ assert.equal(get('#rows-checklist .check').dataset.action,'goal-undo');
+ get('[data-action="goal-new"][data-id="once"]').click();
  assert.equal(get('#goal-create-form').elements.goalMode.value,'once');
  assert.ok(get('#goal-target').disabled);
  assert.ok(get('#goal-unit').closest('[hidden]'));
@@ -49,7 +51,7 @@ test('create, check, undo and convert goals across progress, checklist and histo
  get('[data-action="goal-tab"][data-id="history"]').click();
  act('goal-detail');act('goal-undo');act('goal-confirm-undo');
  assert.equal(balance(state()),0);
- get('[data-action="goal-tab"][data-id="once"]').click();
+ get('[data-action="goal-tab"][data-id="current"]').click();
  get('.goal-once [data-action="goal-detail"]').click();
  const panel=get('#detail-options');
  assert.ok(panel.hidden);
@@ -62,11 +64,12 @@ test('create, check, undo and convert goals across progress, checklist and histo
  act('detail-options');act('goal-mode');
  get('#goal-target').value='10';get('#goal-unit').value='部';
  get('#goal-mode-form').requestSubmit();
- assert.equal(selected(),'进度');
+ assert.equal(selected(),'当前');
  assert.equal(document.querySelectorAll('.goal-line .progress').length,2);
  assert.match(get('.goal-detail').textContent,/10 部/);
  act('detail-options');act('goal-mode');get('#goal-mode-form').requestSubmit();
- assert.equal(selected(),'清单');
+ assert.equal(selected(),'当前');
+ assert.ok(!get('#rows-checklist').hidden);
  act('close');act('goal-complete');
  assert.equal(balance(state()),100);
 });

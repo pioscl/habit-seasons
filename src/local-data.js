@@ -1,6 +1,8 @@
 export const LOCAL_DATA_KEY='habit-seasons-v1';
 export const HABIT_VIEW_KEY='habit-seasons-habit-view';
 
+export const FOLD_KEY='habit-seasons-folds';
+
 // Delete only this app's keys. Other same-origin storage may belong to other apps.
 export function clearStoredData(storage,expectedRaw){
  const current=storage.getItem(LOCAL_DATA_KEY);
@@ -9,13 +11,13 @@ export function clearStoredData(storage,expectedRaw){
   error.code='LOCAL_DATA_CHANGED';
   throw error;
  }
- const previousView=storage.getItem(HABIT_VIEW_KEY);
- storage.removeItem(HABIT_VIEW_KEY);
+ const previous=[HABIT_VIEW_KEY,FOLD_KEY].map(key=>[key,storage.getItem(key)]);
  try{
+  for(const [key] of previous)storage.removeItem(key);
   storage.removeItem(LOCAL_DATA_KEY);
  }catch(error){
-  // Keep the main record intact if deletion fails, and restore its preference.
-  if(previousView!==null){try{storage.setItem(HABIT_VIEW_KEY,previousView)}catch{}}
+  // Keep the main record intact if deletion fails, and restore its preferences.
+  for(const [key,value] of previous)if(value!==null)try{storage.setItem(key,value)}catch{}
   throw error;
  }
 }

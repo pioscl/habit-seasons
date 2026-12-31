@@ -66,3 +66,5 @@
 @media (hover:hover){
  .goal-option:hover,.goal-management button:hover{color:var(--accent)}
 }
+.goal-once.done .copy strong{text-decoration:line-through}
+.goal-once.done .check svg{color:white}

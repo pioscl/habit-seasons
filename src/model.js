@@ -48,7 +48,7 @@ export function validate(s){
   ensure(int(c.weeklyBonusPoints)&&((c.completionThreshold===null&&c.weeklyBonusPoints===0)||int(c.completionThreshold,1,100)),'周期积分或达标比例无效。');
   ensure(c.note===undefined||(typeof c.note==='string'&&c.note.length<=200),'本期备注最多 200 字。');
   ensure(['active','completed','failed','ended'].includes(c.status),'周期状态无效。');
-  if(c.status==='active'){ensure(c.endedAt===null&&!active.has(c.templateId),'同一模板存在多个进行中的周期。');active.add(c.templateId)}
+  if(c.status==='active'){ensure(c.endedAt===null&&!active.has(c.templateId),'同一习惯存在多个未归档的周期。');active.add(c.templateId)}
   else{ensure(dateValid(c.endedAt)&&c.endedAt>=c.startDate,'周期结束日期无效。');if(['completed','failed'].includes(c.status))ensure(c.endedAt>=c.endDate,'尚未到期的周期不能结算。')}
   cs.set(c.id,c);
  }
@@ -142,7 +142,7 @@ export function deleteActivity(s,id){
  s.activities.splice(index,1);
 }
 export function startCycle(s,templateId,startDate,endDate,frequency={type:'daily'},rules={}){
- const t=s.templates.find(x=>x.id===templateId);ensure(t&&!t.archived,'模板不存在或已停用。');
+ const t=s.templates.find(x=>x.id===templateId);ensure(t&&!t.archived,'习惯不存在或已停用。');
  ensure(!s.cycles.some(c=>c.templateId===templateId&&c.status==='active'),'这个习惯已有进行中的一期。');
  const current=today();
  ensure(dateValid(startDate)&&startDate>=weekStart(current),'开始日期最早可选本周一。');
@@ -184,7 +184,7 @@ export function finishCycle(s,id,status){
 }
 function habitDeletionCycles(s,kind,id){
  if(kind==='template'){
-  ensure(s.templates.some(t=>t.id===id),'习惯模板不存在。');
+  ensure(s.templates.some(t=>t.id===id),'习惯不存在。');
   return s.cycles.filter(c=>c.templateId===id);
  }
  ensure(kind==='cycle','删除类型无效。');

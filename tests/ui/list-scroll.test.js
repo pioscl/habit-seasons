@@ -26,7 +26,7 @@ test('main tabs keep controls outside the scroll area and restore only the same 
   style.textContent=readFileSync(new URL('../../src/style.css',import.meta.url),'utf8');
   document.head.append(style);
   const minHeight=selector=>document.defaultView.getComputedStyle(get(selector)).minHeight;
-  for(const [name,first,...others] of [['templates','templates-active','templates-archived'],['history','history-last','history-cycles','history-completed']]){
+  for(const [name,first,...others] of [['templates','templates-active','history-cycles']]){
    page(name);
    const actionHeight=minHeight('.page-head .page-action');
    assert.ok(parseFloat(actionHeight)>0);
@@ -43,7 +43,8 @@ test('main tabs keep controls outside the scroll area and restore only the same 
  for(const [name,row] of [['home','.habit-row'],['templates','.habit-row'],['goals','.goal-line'],['history','.activity-list'],['gift','.habit-row']]){
   page(name);
   get('.list-header .page-head');
-  get('.list-header '+(name==='home'?'.week-strip':'.section-tabs'));
+  if(name==='history')assert.equal(document.querySelector('.section-tabs'),null);
+  else get('.list-header '+(name==='home'?'.week-strip':'.section-tabs'));
   get('.page-list '+row);
   assert.equal(list().scrollTop,0);
   list().dispatchEvent(new document.defaultView.KeyboardEvent('keydown',{key:'Tab'}));
