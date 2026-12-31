@@ -168,7 +168,14 @@ function home(){
  for(const c of inList)grouped[cycleToday(c).kind].push(c);
  const labels={required:'今日必做',behind:'需补卡才能达标',optional:'今日可选',met:'已达标，可继续打卡',rest:'今天休息',future:'尚未开始',expired:'待归档'};
  const renderList=rows=>`<ul class="habit-list">${rows.map(habitRow).join('')}</ul>`;
- const tally=summary.required?`<h2>今日必做 <span class="tally">${summary.completedRequired} / ${summary.required}</span><span class="mini-progress" aria-hidden="true"><i style="width:${summary.completedRequired*100/summary.required}%"></i></span></h2>`:'今天没有必做项';
+ const cleared=summary.required>0&&summary.completedRequired===summary.required;
+ const segments=summary.required>0&&summary.required<=8
+  ?Array.from({length:summary.required},(_,i)=>`<i class="step ${i<summary.completedRequired?'filled':''}"></i>`).join('')
+  :summary.required?`<i style="width:${summary.completedRequired*100/summary.required}%"></i>`:'';
+ const tally=cleared
+  ?`<h2 class="required-complete">${icon('check')}必做已完成 <span class="tally">${summary.completedRequired} / ${summary.required}</span></h2>`
+  :summary.required?`<h2>今日必做 <span class="tally">${summary.completedRequired} / ${summary.required}</span><span class="mini-progress" aria-hidden="true">${segments}</span></h2>`
+  :'今天没有必做项';
  const group=kind=>{
   const rows=grouped[kind];
   if(!rows.length)return '';
@@ -298,7 +305,7 @@ function rewardRow(r,points){
    </span>
    ${short>0?`<span class="sub reward-short">还差 <span>${rewardNumber.format(short)} 分</span></span>`:''}
   </button>
-  ${short>0?'':`<button type="button" class="text-btn" data-action="redeem" data-id="${r.id}" aria-label="兑换${esc(r.name)}" aria-haspopup="dialog">兑换</button>`}
+  ${short>0?'':`<button type="button" class="text-btn" data-action="redeem" data-id="${r.id}" aria-label="兑换${esc(r.name)}" aria-haspopup="dialog"><span>兑换</span></button>`}
  </li>`;
 }
 function redemptionRow(record){

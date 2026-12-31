@@ -34,18 +34,21 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
   const d=daysBetween(goal.deadline,today()),[y,m,n]=goal.deadline.split('-')
   const fixed=(y===today().slice(0,4)?'':y+'年')+Number(m)+'月'+Number(n)+'日截止'
   const text=goal.status!=='active'?fixed:d<0?'已超期 '+(-d)+' 天':d===0?'今天截止':d<=7?'还剩 '+d+' 天':fixed
-  return `<span class="goal-deadline ${goal.status==='active'&&d<=3?'overdue':''}">${text}</span>`
+  return `<span class="goal-deadline ${goal.status==='active'&&d<0?'overdue':goal.status==='active'&&d<=3?'due-soon':''}">${text}</span>`
  }
  function near(goal){
   if(goal.status!=='active')return ''
   const upcoming=goal.milestones.map(m=>milestoneValue(goal,m)).filter(n=>n>goalProgress(goal)).sort((a,b)=>a-b)
   if(!upcoming.length)return ''
   const gap=(quantityUnits(upcoming[0])-quantityUnits(goalProgress(goal)))/SCALE
-  return gap/goal.targetValue<=.08||gap===1?`<span class="milestone-hint">距下一阶段还差 ${number(gap)} ${esc(goal.unit)}</span>`:''
+  return gap/goal.targetValue<=.08||gap===1?`<span class="milestone-hint">距下个里程碑 ${number(gap)} ${esc(goal.unit)}</span>`:''
  }
  function goalRow(goal){
   const once=goal.mode==='once',checked=tab==='current'&&goal.status==='completed';
   const title=esc(goal.title);
+  const hint=once?'':near(goal);
+  const urgent=goal.deadline&&daysBetween(goal.deadline,today())<=7;
+  const secondary=hint&&!urgent?hint:listTiming(goal);
   let action='';
   if(once&&(goal.status==='active'||checked)){
    action=`<button class="check" role="checkbox" aria-checked="${checked}" data-action="${checked?'goal-undo':'goal-complete'}" data-id="${goal.id}" aria-label="${checked?'撤销完成':'完成目标'}${title}"><span>${checked?icon('check'):''}</span></button>`;
@@ -58,7 +61,7 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
    <button class="row-open" data-action="goal-detail" data-id="${goal.id}">
     <span class="habit-icon">${icon(goal.icon||'target')}</span><span class="copy">
      <strong>${title}${tab==='history'?goalStatus(goal):''}</strong>
-     ${once?listTiming(goal):`<small class="goal-meta"><span>${number(goalProgress(goal))} / ${number(goal.targetValue)} ${esc(goal.unit)}</span>${listTiming(goal)}</small>${near(goal)}`}
+     ${once?listTiming(goal):`<small class="goal-meta"><span>${number(goalProgress(goal))} / ${number(goal.targetValue)} ${esc(goal.unit)}</span>${secondary}</small>`}
     </span>${action?'':icon('chevron-right')}</button>${action}${once?'':progressBar(goal)}</article>`;
  }
  const tabs=[['current','当前'],['history','历史']];

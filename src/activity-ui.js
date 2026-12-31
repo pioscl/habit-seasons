@@ -42,10 +42,12 @@ export function createActivityUI({getState,commit,modal,close,toast,esc,icon,emp
   return `<ul class="activity-list" aria-label="生活事项">${rows.map(item=>{
    const {id,dates}=item,date=dates[0],name=esc(item.name),done=date===now;
    const when=elapsed(date,now),exact=date?calendarLabel(date,now):'尚未记录';
+   const subtitle=done?`<span class="today-saved">${icon('check')}今天已记录</span>`:date?
+    `<span class="activity-since">${when}</span> · <time datetime="${date}">${exact.split(' ')[0]}</time>`:exact;
    return `<li>
     <button class="row-open" data-action="activity-detail" data-id="${id}" aria-haspopup="dialog" aria-label="${name}，${date?when+'，'+exact:exact}，查看记录和补记">
      <span class="habit-icon">${icon(item.icon)}</span>
-     <span class="copy"><strong>${name}</strong><small>${date?`<span class="activity-since">${when}</span> · <time datetime="${date}">${exact}</time>`:exact}</small></span>
+     <span class="copy"><strong>${name}</strong><small>${subtitle}</small></span>
     </button>
     <button class="activity-quick" data-action="${done?'activity-undo':'activity-today'}" data-id="${id}" aria-label="${done?'撤销'+name+'今天的记录':'记录今天'+name}"><span>${done?'撤销':'记今天'}</span></button>
    </li>`;

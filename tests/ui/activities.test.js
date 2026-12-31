@@ -40,7 +40,8 @@ test('last occurrence in the records page',async t=>{
   submit();
   assert.equal(state().activities[0].icon,'bedding');
   assert.equal(get('.activity-since').textContent,'15 天前');
-  assert.match(get('.activity-list').textContent,/12月12日/);
+  assert.equal(get('.activity-list time').textContent,'12月12日');
+  assert.equal(get('.activity-list time').dateTime,'2026-12-12');
   assert.equal(get('.wallet-pill b').textContent,'0');
   page('home');assert.doesNotMatch(get('main').textContent,/换被套/);
   page('history');
@@ -48,7 +49,8 @@ test('last occurrence in the records page',async t=>{
 
  await t.test('one tap logs today; undo requires confirmation and restores the previous date',()=>{
   action('activity-today');
-  assert.equal(get('.activity-since').textContent,'今天');
+  assert.equal(get('.today-saved').textContent,'今天已记录');
+  assert.equal(document.querySelector('.activity-since'),null);
   assert.match(get('#toast').textContent,/距上次 15 天/);
   assert.deepEqual(state().checkins,[]);
   assert.equal(document.querySelector('[data-action="activity-today"]'),null);
