@@ -105,7 +105,7 @@ test('cycle details show four aligned weeks, earned history highlighting and the
   const wallet=()=>document.querySelector('.wallet-pill b').textContent;
   const openDetails=()=>group().querySelector('[data-action="detail"]').click();
   assert.equal(group().open,false);
-  assert.match(document.querySelector('.habit-section-title').textContent,/今日暂无必打项/);
+  assert.match(document.querySelector('.habit-section-title').textContent,/今天没有必做项/);
   group().querySelector('summary').click();
   assert.equal(group().open,true);
   group().querySelector('[data-action="check"]').click();

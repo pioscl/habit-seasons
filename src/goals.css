@@ -29,8 +29,8 @@
 .goal-delete{margin-top:16px;color:var(--red)}
 @media(max-width:760px){.goal-line .progress{margin-left:calc(27px + var(--gap))}}
 
-.goal-add-progress{display:grid;place-items:center;flex:none;width:52px;min-height:54px;margin-right:-10px;color:var(--accent)}
-.goal-add-progress svg{width:26px;height:26px}
+.goal-add-progress{display:grid;place-items:center;flex:none;width:48px;min-height:54px;margin-right:-10px;color:var(--accent)}
+
 .goal-line.goal-once{padding:0;min-height:56px}
 .goal-once .row-open{align-items:center;padding-block:8px}
 .setting-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:8px 0;border-top:1px solid var(--line)}
@@ -43,7 +43,6 @@
 .goal-milestone-input{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
 .goal-threshold{max-width:42%;overflow-wrap:anywhere}
 .goal-detail .goal-progress{position:relative}
-.goal-progress b{position:absolute;top:0;bottom:0;width:3px;background:white;transform:translateX(-50%)}
 #goal-create-form [data-count]{margin-left:auto}
 
 .goal-detail .goal-progress{margin:8px 0 20px}
@@ -68,3 +67,34 @@
 }
 .goal-once.done .copy strong{text-decoration:line-through}
 .goal-once.done .check svg{color:white}
+
+.goal-line:not(.goal-once){padding:4px 0 20px;gap:0 6px}
+.goal-line .goal-progress{margin-right:3px}
+.goal-add-progress svg{background:var(--soft);padding:5px;border-radius:50%;width:32px;height:32px}
+.goal-meta{display:flex;align-items:center;gap:3px 10px;flex-wrap:wrap}
+.goal-meta .goal-deadline:before{content:'·';margin-right:10px;color:#84938c}
+.milestone-hint{font-size:13px}
+@media(prefers-reduced-motion:no-preference){.goal-line.added{animation:appear 1.4s ease-out both}@keyframes appear{0%,20%{background:#e5f7ee}100%{background:transparent}}}
+/* A two-pixel break at each boundary, clipped to the height of the track. */
+.progress.goal-progress{display:flex;background:transparent;overflow:hidden;height:5px;border-radius:4px}
+.goal-segment{display:block;height:100%;flex:none;background:#e5ede9;overflow:hidden;--start:0px;--end:0px;clip-path:inset(0 var(--end) 0 var(--start) round 1px)}
+.goal-segment:not(:first-child){--start:min(1px,20%)}
+.goal-segment:not(:last-child){--end:min(1px,20%)}
+.goal-segment:only-child{clip-path:none}
+.goal-segment i{border-radius:0 3px 3px 0}
+
+.goal-detail .detail-payoff:has(.edit-goal-reward){display:block;min-width:0}
+.edit-goal-reward{display:flex;min-height:44px;align-items:center;gap:3px 8px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.edit-goal-reward strong svg:last-child{width:14px;height:14px;color:var(--muted);margin-left:2px}
+.edit-goal-reward:hover,.edit-goal-reward:hover strong svg:last-child{color:var(--accent)}
+.goal-detail .detail-payoff:has(small) .edit-goal-reward{margin-block:-7px}
+.goal-detail .detail-payoff small{display:block;pointer-events:none}
+#goal-reward-note.invalid{color:var(--red)}
+
+/* The outer button keeps the original hit area. Only the label gets a tint. */
+.goal-quick-action{display:inline-flex;align-items:center;justify-content:flex-end;min-height:44px;min-width:103px;flex:none}
+.goal-quick-action[data-action="goal-complete"]{min-width:117px}
+.goal-quick-action span{display:inline-flex;align-items:center;gap:4px;padding:0 11px;min-height:32px;border-radius:16px;background:var(--soft);color:var(--accent);font-size:13px;font-weight:550}
+.goal-quick-action svg{width:15px;height:15px;stroke-width:2.2}
+@media(hover:hover){.goal-quick-action:hover span{background:#d9f0e5;color:var(--hover)}}
+.goal-quick-action:active span{background:#d1ebde}

@@ -138,6 +138,37 @@ test('today list and quick actions',async t=>{
   assert.ok(get('.row-detail [role="progressbar"]'));
  });
 
+ await t.test('today keeps a new check-in in place and folds on re-entry without double-counting',()=>{
+  const s=populatedState();
+  const a=startCycle(s,s.templates[0].id,'2026-12-23','2027-01-30',{type:'weekly',times:3});
+  const b=startCycle(s,s.templates[1].id,'2026-12-23','2027-01-30');
+  checkIn(s,b.id);
+  localStorage.setItem(HABIT_VIEW_KEY,'quick');
+  reset(s);
+  assert.equal(get('#today-done').open,false);
+  assert.equal(get('#today-done .check').dataset.id,b.id);
+  assert.equal(get('.tally').textContent,'1 / 1');
+  assert.match(get('.optional').textContent,/本周 0 \/ 3 次/);
+  action('check',a.id);
+  assert.match(get('.optional').textContent,/本周 1 \/ 3 次/);
+  assert.equal(get('.optional .check').dataset.action,'undo');
+  action('habit-view','detail');
+  assert.match(get('.optional').textContent,/本周 1 \/ 3 次/);
+  click('.nav [data-page=templates]');click('.nav [data-page=home]');
+  assert.equal(get('#today-done').open,false);
+  assert.equal(document.querySelectorAll('#today-done .check').length,2);
+  assert.equal(document.querySelectorAll('.page-list .check').length,2);
+  click('#today-done summary');
+  action('undo',a.id);action('confirm-undo');
+  assert.equal(get('.optional .check').dataset.id,a.id);
+  action('check',a.id);
+  assert.equal(get('.optional .check').dataset.action,'undo');
+  click('.nav [data-page=home]');
+  assert.equal(get('#today-done').open,false);
+  assert.equal(document.querySelectorAll('#today-done .check').length,2);
+  action('habit-view','quick');
+ });
+
  await t.test('checking a weekly target preserves row order, keyboard focus and the subject of the second tap',()=>{
   const data=populatedState();
   const [a,b]=data.templates.slice(0,2).map(t=>startCycle(data,t.id,'2026-12-23','2027-01-30',{type:'weekly',times:1},{weeklyBonusPoints:25}));
@@ -268,7 +299,7 @@ test('today list and quick actions',async t=>{
   get('#goal-target').value='50';
   get('#goal-unit').value='页';
   get('#goal-create-form').requestSubmit();
-  action('close');
+  assert.equal(get('#dialog').open,false);
   click('.goal-line [data-action="goal-progress"]');
   get('#goal-progress-value').value='50';
   get('#goal-progress-form').requestSubmit();
@@ -283,7 +314,7 @@ test('today list and quick actions',async t=>{
   action('redeem');
   assert.equal(state().redemptions.length,0);
   action('confirm-redeem');
-  assert.equal(get('.wallet-pill b').textContent,'40');
+  assert.equal(get('.wallet-summary strong').textContent,'40分');
   action('reward-history');
   assert.match(get('.habit-list').textContent,/看电影/);
   assert.equal(state().redemptions.length,1);

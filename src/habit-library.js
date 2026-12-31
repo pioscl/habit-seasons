@@ -30,7 +30,7 @@ export function nextPeriod(previous,start){
  return {duration:months?String(months):'custom',end:months?monthEnd(start,months):shiftDate(start,days)};
 }
 
-export function createHabitLibrary({getState,folds,head,tabs,addAction,historyRow,modal,empty,esc,schedule,fmt,render}){
+export function createHabitLibrary({getState,folds,head,tabs,addAction,historyRow,modal,close,empty,esc,schedule,fmt,render}){
  let past=false,qualified=false,result='all';
  function reset(){past=false;qualified=false;result='all'}
  function libraryRow({template:t,cycles,current,completed},group){
@@ -40,7 +40,7 @@ export function createHabitLibrary({getState,folds,head,tabs,addAction,historyRo
    const when=group==='expired'?fmt(current.endDate)+' 到期':group==='future'?fmt(current.startDate)+' 开始':schedule(current);
    info=`第 ${cycles.indexOf(current)+1} 期 · ${when}${t.archived?' · 已停用续期':''}`;
    if(qualified)info+=` · 达标 ${completed} 期`;
-   action=['detail',current.id,group==='expired'?'去归档':group==='future'?'查看计划':'查看本期'];
+   action=['detail',current.id,group==='expired'?'去归档':group==='future'?'查看计划':'本期'];
   }
   return `<li class="habit-row">
    <button class="row-open" data-action="template-history" data-id="${t.id}" aria-label="${esc(t.name)}，查看习惯详情">
@@ -64,8 +64,7 @@ export function createHabitLibrary({getState,folds,head,tabs,addAction,historyRo
    const rows=lists.get(key);
    return rows.length?folds.section(key,label,rows.length,`<ul class="habit-list">${rows.join('')}</ul>`,{expanded:key!=='inactive'}):'';
   }).join('');
-  const choices=[['all','全部'],['qualified','有达标期']];
-  return {key:'library-'+qualified,header:header+filters('library-filter','习惯筛选',choices,qualified?'qualified':'all'),
+  return {key:'library-'+qualified,header,
    content:content||empty('还没有达标并归档的习惯')};
  }
  function archive(header){
@@ -82,8 +81,11 @@ export function createHabitLibrary({getState,folds,head,tabs,addAction,historyRo
  }
  function renderPage(){
   const title=head('习惯','',!past&&getState().templates.length?addAction('new-and-start','新建习惯'):'');
-  const header=title+tabs([['templates-active','习惯库',!past],['history-cycles','往期',past]]);
-  return past?archive(header):library(header);
+  const navigation=tabs([['templates-active','习惯库',!past],['history-cycles','往期',past]]);
+  if(past)return archive(title+navigation);
+  if(!getState().templates.length)return library(title+navigation);
+  const filter=`<button class="filter-button" data-action="choose-filter" aria-haspopup="dialog" aria-label="筛选习惯" aria-pressed="${qualified}">${qualified?'曾经达标':''}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button>`
+  return library(title+`<div class="library-tabs">${navigation}${filter}</div>`);
  }
  function detail(id){
   const state=getState(),t=state.templates.find(t=>t.id===id);
@@ -108,7 +110,8 @@ export function createHabitLibrary({getState,folds,head,tabs,addAction,historyRo
   'templates-active':()=>{past=false;render()},
   'history-cycles':()=>{past=true;render()},
   'period-filter':id=>{if(results.some(([key])=>key===id)){result=id;render()}},
-  'library-filter':id=>{qualified=id==='qualified';render()},
+  'choose-filter':()=>modal('筛选习惯',`<div class="filter-choices">${[['all','全部习惯'],['qualified','曾经达标']].map(([id,n])=>`<button class="row" data-action="library-filter" data-id="${id}" aria-pressed="${(id==='qualified')===qualified}">${n}${(id==='qualified')===qualified?icon('check'):''}</button>`).join('')}</div>`),
+  'library-filter':id=>{qualified=id==='qualified';close();render()},
   'template-history':detail
  }};
 }

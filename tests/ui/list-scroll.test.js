@@ -58,7 +58,7 @@ test('main tabs keep controls outside the scroll area and restore only the same 
    assert.equal(list().scrollTop,120);
   }
  }
- get('.list-header .metrics');
+ get('.list-header .wallet-summary');
  act('redeem');act('confirm-redeem');
  assert.equal(list().scrollTop,120);
  act('reward-history');

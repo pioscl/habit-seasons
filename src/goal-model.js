@@ -138,6 +138,16 @@ export function changeGoalIcon(state,id,icon){
  ensure(iconValid(icon),'请选择有效的目标图标。');
  return updateGoal(state,id,goal=>{goal.icon=icon});
 }
+export function changeCompletionPoints(state,id,points){
+ ensure(rewardValid(points),'完成奖励须为 0–1,000,000 的整数。');
+ return updateGoal(state,id,(goal,at)=>{
+  ensure(goal.status!=='completed','已完成的目标不能修改完成奖励。');
+  const from=goal.completionPoints;
+  if(points===from)return;
+  goal.history.push(event('completionPoints',at,{from,to:points}));
+  goal.completionPoints=points;
+ });
+}
 export function changeGoalDeadline(state,id,deadline){
  ensure(deadlineValid(deadline),'截止日期无效。');
  return updateGoal(state,id,(goal,at)=>{
@@ -202,7 +212,8 @@ export function validateGoals(state){
   }
   validList(goal.history,100000,'目标历史无效。');
   const first=goal.history[0];
-  ensure(first?.type==='created'&&first.at===goal.createdAt&&positive(first.targetValue)&&first.completionPoints===goal.completionPoints&&deadlineValid(first.deadline),'目标创建记录无效，总进度和完成奖励不可改写。');
+  ensure(first?.type==='created'&&first.at===goal.createdAt&&positive(first.targetValue)&&rewardValid(first.completionPoints)&&deadlineValid(first.deadline),'目标创建记录无效。');
+  let completionPoints=first.completionPoints;
   let mode=first.mode===undefined?'progress':first.mode,target=first.targetValue;
   ensure(['once','progress'].includes(mode),'完成方式无效。');
   let status='active',deadline=first.deadline,completedAt=null,completionPaid=false,rewardTotal=0;
@@ -219,6 +230,10 @@ export function validateGoals(state){
     status=history.to;completedAt=status==='completed'?history.at:null;
    }else if(history.type==='deadline'){
     ensure(history.from===deadline&&deadlineValid(history.to)&&history.to!==deadline,'截止日期历史不连续。');deadline=history.to;
+   }else if(history.type==='completionPoints'){
+    ensure(history.from===completionPoints&&rewardValid(history.to)&&history.to!==completionPoints,'完成奖励修改历史不连续。');
+    ensure(!completionPaid&&status!=='completed','已完成的目标不能修改完成奖励。');
+    completionPoints=history.to;
    }else if(history.type==='rewards'){
     ensure(Array.isArray(history.changes)&&history.changes.length<=50&&[null,'grant','revoke'].includes(history.completion),'目标奖励历史无效。');
     let delta=0;const changed=new Set();
@@ -240,11 +255,12 @@ export function validateGoals(state){
       if(awards.delete(id))delta-=milestone.points;
      }
     }
-    if(history.completion){const grant=history.completion==='grant';ensure(completionPaid!==grant,'完成奖励重复或回滚无效。');completionPaid=grant;delta+=grant?goal.completionPoints:-goal.completionPoints}
+    if(history.completion){const grant=history.completion==='grant';ensure(completionPaid!==grant,'完成奖励重复或回滚无效。');completionPaid=grant;delta+=grant?completionPoints:-completionPoints}
     ensure(delta===history.delta&&(history.changes.length>0||history.completion),'目标积分流水不一致。');rewardTotal+=delta;
    }else ensure(false,'目标历史类型无效。');
   }
   ensure(mode===(goal.mode===undefined?'progress':goal.mode)&&target===goal.targetValue,'目标总量或完成方式与历史不一致。');
+  ensure(completionPoints===goal.completionPoints,'完成奖励与历史不一致。');
   ensure(status===goal.status&&deadline===goal.deadline&&completedAt===goal.completedAt,'目标信息与历史不一致。');
   const completed=total===quantityUnits(goal.targetValue);
   ensure((goal.status==='completed')===completed&&completionPaid===completed,'目标完成状态或奖励不一致。');

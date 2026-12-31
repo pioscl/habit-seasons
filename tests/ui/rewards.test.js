@@ -17,6 +17,7 @@ test('reward redemption modes',async t=>{
  const {document,window}=setupDOM(t);
  await import('../../src/app.js');
  const get=selector=>{const node=document.querySelector(selector);assert.ok(node,selector);return node};
+ const coin=get('.wallet-pill svg').outerHTML;
  const act=name=>get('[data-action="'+name+'"]').click();
  const state=()=>validate(JSON.parse(localStorage.getItem(LOCAL_DATA_KEY)));
  const reset=s=>{
@@ -43,7 +44,7 @@ test('reward redemption modes',async t=>{
   const mark=get('.reward-meta > '+(once?'.reward-once':'.sr-only'));
   assert.equal(mark.textContent,once?'仅一次':label);
   assert.equal(get('.reward-meta').querySelectorAll('.reward-once').length,once?1:0);
-  assert.equal(value.querySelector('svg').outerHTML,get('.wallet-pill svg').outerHTML);
+  assert.equal(value.querySelector('svg').outerHTML,coin);
  };
 
  await t.test('row content edits the correct reward and only the separate redeem button opens confirmation',()=>{
@@ -89,7 +90,7 @@ test('reward redemption modes',async t=>{
   assert.equal(get('.reward-short').closest('.reward-row').querySelector('.reward-meta .cost-number').textContent,'100');
   act('reward-history');
   assert.equal(get('.redemption > .reward-cost .cost-number').textContent,'5');
-  assert.equal(get('.redemption .reward-cost svg').outerHTML,get('.wallet-pill svg').outerHTML);
+  assert.equal(get('.redemption .reward-cost svg').outerHTML,coin);
  });
 
  await t.test('default stays available, each confirmation spends exactly once, and history keeps the price',()=>{
@@ -118,7 +119,7 @@ test('reward redemption modes',async t=>{
   save('新购物卡',50);
   act('redeem');act('confirm-redeem');
   assert.equal(balance(state()),10);
-  assert.equal(get('.wallet-pill b').textContent,'10');
+  assert.equal(get('.wallet-summary strong').textContent,'10分');
   assert.match(get('.habit-row').textContent,/还差 40 分/);
   assert.equal(document.querySelector('main [data-action="redeem"]'),null);
   assert.deepEqual(state().redemptions.map(r=>[r.name,r.cost]),[['购物卡',40],['新购物卡',50]]);
@@ -126,7 +127,9 @@ test('reward redemption modes',async t=>{
   const rows=document.querySelectorAll('.habit-row');
   assert.equal(rows.length,2);
   assert.ok(rows[0].querySelector('.redemption .reward-cost svg'));
-  assert.ok(rows[0].querySelector('time[datetime]'));
+  const stamp=rows[0].querySelector('time[datetime]');
+  assert.equal(stamp.dateTime,state().redemptions[1].redeemedAt);
+  assert.match(stamp.textContent,/^\d+月\d+日$/);
   assert.doesNotMatch(rows[0].textContent,/−50/);
   assert.match(rows[0].textContent,/新购物卡.*兑换消耗 50 分/s);
   assert.match(rows[1].textContent,/购物卡.*兑换消耗 40 分/s);

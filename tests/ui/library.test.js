@@ -41,7 +41,9 @@ test('one habit row per template, unarchived cycles outrank a disabled template'
  assert.equal(get('#rows-inactive .row-open').dataset.id,e.id);
  assert.equal(get('#rows-active .row-open').dataset.id,a.id);
  assert.equal(get('#rows-expired [data-action=detail]').dataset.id,expired.id);
+ action('choose-filter');
  action('library-filter','qualified');
+ assert.equal(get('#dialog').open,false);
  assert.equal(document.querySelectorAll('main .habit-row').length,1);
  action('template-history',a.id);
  assert.match(get('#dialog').textContent,/达标 2 期/);
@@ -59,9 +61,24 @@ test('one habit row per template, unarchived cycles outrank a disabled template'
  assert.equal(get('.list-filters [aria-pressed=true]').dataset.id,'failed');
  assert.equal(get('.page-list').scrollTop,55);
  action('templates-active');
- assert.equal(get('.list-filters [aria-pressed=true]').dataset.id,'qualified');
+ assert.match(get('.filter-button[aria-pressed=true]').textContent,/曾经达标/);
  assert.deepEqual(data(),s);
 });
+test('saving only the template warns about discarded cycle settings and allows returning',async t=>{
+ const {get,action,data}=await setup(t,initialState(),'template-confirm');
+ action('new-and-start');
+ get('#name').value='游泳';get('#cycle-note').value='带泳镜';
+ action('save-later');
+ assert.match(get('.save-question').textContent,/备注/);
+ get('#start-form').requestSubmit();
+ assert.equal(data().templates.length,0);
+ action('save-back');
+ assert.equal(get('#cycle-note').value,'带泳镜');
+ action('save-later');action('save-confirm');
+ assert.equal(data().templates.length,1);
+ assert.equal(data().cycles.length,0);
+});
+
 test('same creation form, save for later, re-use default points and edit only future settings',async t=>{
  const {get,action,data,page,window}=await setup(t,initialState(),'new');
  action('new-and-start');
