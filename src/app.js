@@ -23,6 +23,7 @@ const folds=createFolds();
 let state,storageError='',lastRaw=null,page='home',rewardTab='shop';
 let pendingHabitDeletion=null;
 let cycleCalendarView=null;
+let backdropPress=null;
 const el=document.querySelector('#app'),dialog=document.querySelector('#dialog');
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=d=>d.replaceAll('-','.');
@@ -74,7 +75,7 @@ function toast(msg){
  toastTimer=setTimeout(()=>t.classList.remove('show'),3500);
 }
 function modal(title,body,{art,caption,tool}={}){
- pendingHabitDeletion=null;closeDatePicker();
+ pendingHabitDeletion=null;backdropPress=null;closeDatePicker();
  document.querySelector('#toast').classList.remove('show');
  dialog.classList.remove('habit-record','habit-delete-confirmation');
  const heading=`<h2 id="dialog-title" tabindex="-1" autofocus>${esc(title)}</h2>`;
@@ -100,7 +101,7 @@ function toggleDetailOptions(){
  toggle.title=panel.hidden?'更多操作':'收起操作';
  dialog.scrollTop=0;
 }
-function close(){pendingHabitDeletion=null;cycleCalendarView=null;closeDatePicker();dialog.close()}
+function close(){pendingHabitDeletion=null;cycleCalendarView=null;backdropPress=null;closeDatePicker();dialog.close()}
 const habitIcon=t=>`<span class="habit-icon">${icon(t.icon)}</span>`;
 function empty(title,text='',button=''){
  const symbol=({gift:'gift',history:'history',home:'today',templates:'templates',goals:'goals'})[page]||'today';
@@ -120,6 +121,31 @@ function dismiss(){
  const button=dialog.querySelector(`[data-action="${view.returnAction}"][data-id="${view.returnId}"]`);
  if(button&&!button.disabled)button.focus();
 }
+// The native dialog retargets backdrop events to itself, including on iOS.
+// Check the bounds as well so the sheet's own blank space and scrollbar are safe.
+function onBackdrop(event){
+ if(!dialog.open||event.target!==dialog)return false;
+ const {left,right,top,bottom}=dialog.getBoundingClientRect();
+ return event.clientX<left||event.clientX>=right||event.clientY<top||event.clientY>=bottom;
+}
+function movedFromBackdrop(event){
+ return backdropPress&&Math.hypot(event.clientX-backdropPress.x,event.clientY-backdropPress.y)>12;
+}
+dialog.addEventListener('pointerdown',event=>{
+ backdropPress=event.button===0&&event.isPrimary!==false&&onBackdrop(event)?{x:event.clientX,y:event.clientY}:null;
+});
+dialog.addEventListener('pointermove',event=>{
+ if(movedFromBackdrop(event))backdropPress=null;
+});
+dialog.addEventListener('pointercancel',()=>{backdropPress=null});
+dialog.addEventListener('click',event=>{
+ const shouldDismiss=backdropPress&&onBackdrop(event)&&!movedFromBackdrop(event);
+ backdropPress=null;
+ if(!shouldDismiss)return;
+ event.preventDefault();
+ event.stopPropagation();
+ dismiss();
+});
 dialog.addEventListener('cancel',event=>{event.preventDefault();dismiss()});
 const daysCN=['日','一','二','三','四','五','六'];
 const shortDate=d=>`${+d.slice(5,7)}月${+d.slice(-2)}日`;
