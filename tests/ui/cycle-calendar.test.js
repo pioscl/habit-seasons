@@ -113,24 +113,34 @@ test('cycle details show four aligned weeks, earned history highlighting and the
   assert.match(group().textContent,/额外 1 次/);
 
   openDetails();
-  assert.equal(document.querySelector('[aria-label="计划完成率"]').getAttribute('aria-valuenow'),'50');
+  assert.match(document.querySelector('.full-period').textContent,/3 \/ 6 次 · 50%/);
+  assert.equal(document.querySelector('[aria-label="截至本周"]').getAttribute('aria-valuenow'),'3');
   assert.match(document.querySelector('.record-context').textContent,/实际打卡 4 次（含额外 1 次）/);
   assert.equal(document.querySelector('.cycle-calendar-day[title="2026-11-27 · 已打卡"]').classList.contains('hit'),true);
   document.querySelector('[data-action="record-undo"]').click();
   document.querySelector('[data-action="confirm-undo"]').click();
   assert.equal(wallet(),'50');
+  assert.match(document.querySelector('.dialog-status').textContent,/已撤销今日打卡，扣回 10 分/);
+  assert.ok(document.querySelector('#dialog').open);
 
-  openDetails();
   const recordButton=document.querySelector('[data-action="record-check"]');
   assert.match(recordButton.textContent,/继续打卡/);
   recordButton.click();
   const backfill=document.querySelector(`[data-action="backfill"][data-id="${habit.id}/2026-11-26"]`);
   assert.match(backfill.getAttribute('aria-label'),/可补记额外打卡/);
   document.querySelector('.backfill-section summary').click();
-  backfill.click();document.querySelector('[data-action="confirm-backfill"]').click();
+  backfill.click();
+  document.querySelector('.modal-actions [data-action="close"]').click();
+  assert.equal(document.querySelector('.backfill-section').open,true);
+  assert.equal(document.activeElement.dataset.id,habit.id+'/2026-11-26');
+  assert.equal(wallet(),'60');
+  document.activeElement.click();
+  document.querySelector('[data-action="confirm-backfill"]').click();
+  assert.match(document.querySelector('.dialog-status').textContent,/已补记 11月26日.*\+10 分/);
   assert.equal(wallet(),'70');
   assert.match(document.querySelector('.cycle-calendar-week.is-current .cycle-calendar-week-label').textContent,/3 \/ 3 · 额外 2 次/);
-  assert.equal(document.querySelector('[aria-label="计划完成率"]').getAttribute('aria-valuenow'),'50');
+  assert.match(document.querySelector('.full-period').textContent,/3 \/ 6 次 · 50%/);
+  assert.equal(document.querySelector('[aria-label="截至本周"]').getAttribute('aria-valuenow'),'3');
   const after=validate(JSON.parse(localStorage.getItem(LOCAL_DATA_KEY)));
   assert.equal(after.checkins.length,5);
  });

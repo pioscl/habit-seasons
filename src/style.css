@@ -135,6 +135,10 @@ button:active:not(:disabled){opacity:.7}
 .check svg{stroke-width:2.6;width:20px;height:20px}
 .done strong{color:var(--muted)}
 .logged{color:var(--green)}
+.inline-note{color:var(--muted)}
+.row-action{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:72px;min-height:44px;padding:0 12px;border-radius:10px;background:var(--soft);color:var(--hover);font-weight:550;font-size:14px}
+.past-status{display:inline-flex;align-items:center;gap:4px}
+.past-status svg{width:16px;height:16px}
 .row-detail{width:100%;padding:0 0 16px calc(30px + var(--gap));font-size:13px;color:var(--muted)}
 .row-detail p{margin:0 0 10px}
 .row-detail .row{gap:5px 10px}
@@ -149,8 +153,8 @@ details[open]>summary:after{transform:rotate(225deg);margin-bottom:0;margin-top:
 .quick-completed-group summary:after,.sunday-review summary:after{display:none}
 .quick-completed-group summary svg,.sunday-review summary svg{width:18px;height:18px}
 details[open]>summary svg{transform:rotate(90deg)}
-.sunday-review{border-top:none;border-bottom:1px solid var(--line)}
-.sunday-review summary{color:var(--warn)}
+.sunday-review{margin-bottom:16px;border-bottom:1px solid var(--line)}
+.sunday-review summary{color:var(--accent)}
 .review-link{width:100%;padding-bottom:8px;text-align:left}
 .review-link small{color:var(--accent)}
 .review-link svg{width:16px}
@@ -306,6 +310,20 @@ fieldset legend{margin-top:0}
 .extra:last-of-type{border-bottom:1px solid var(--line)}
 .extra[open]{padding-bottom:15px}
 .extra>fieldset:first-of-type{margin-top:8px}
+#start-form .period-settings{margin-top:22px}
+#start-form .extra>summary{min-height:52px}
+#start-form summary .sub{margin-left:auto;text-align:right;max-width:60%;overflow-wrap:anywhere}
+#start-form summary:after{margin-left:5px;flex:none}
+#start-form .name-field{flex:1;min-width:0}
+#start-form .name-field label{margin:0;font-size:13px;color:var(--muted)}
+#start-form .name-field input{padding:3px 0;min-height:36px}
+#start-form .name-field input::placeholder{font-size:16px;font-weight:400;color:var(--muted)}
+.start-submit{position:sticky;bottom:0;padding-block:8px;background:var(--bg);z-index:2}
+.start-submit .btn{width:100%;min-height:50px;font-size:16px}
+#start-form:has(.date-trigger[aria-expanded=true]) .start-submit{position:static}
+#start-form :is(input,textarea,button){scroll-margin-block:72px}
+.sync-note{margin:0 0 12px}
+[data-conflict] .sync-note{color:var(--warn);font-weight:550}
 .cycle-bonus-toggle{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:10px 0 0}
 .cycle-bonus-toggle input{appearance:none;min-height:0;width:42px;height:25px;border-radius:20px;background:var(--thin);padding:3px;cursor:pointer;border:0}
 .cycle-bonus-toggle input:before{content:'';display:block;width:19px;height:19px;border-radius:100%;background:white}
@@ -315,7 +333,10 @@ fieldset legend{margin-top:0}
 .period-amount{color:var(--muted)}
 .period-amount strong{color:var(--ink);font-size:25px;line-height:1.35;margin-right:3px}
 .period-amount b{color:var(--accent)}
+.full-period{margin:12px 0 5px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 .period-action{margin:18px 0}
+.dialog-status:not(:empty){margin:12px 0 16px;padding:10px 12px;border-radius:10px;background:var(--soft);color:var(--hover);font-weight:550;overflow-wrap:anywhere}
+.modal-actions button:disabled{opacity:.55;cursor:not-allowed}
 .period-rules{padding-top:16px;font-weight:550}
 .period-summary .progress{margin:8px 0}
 .sheet-fold{border-top:1px solid var(--line)}

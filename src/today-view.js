@@ -1,14 +1,16 @@
 import {today, parseDate} from './core.js';
-import {weekProgress, weekStart, shiftDate, scheduled} from './habit-math.js';
+import {todayPlan, weekProgress, weekStart, shiftDate, scheduled} from './habit-math.js';
 
 // This is a view of the records, not a stored completion flag. The next week,
 // a backfill, or an undo automatically produces a fresh list.
 export function quickHabitCycles(state, date = today()) {
   return state.cycles.filter(cycle => {
     if (cycle.status !== 'active') return false;
-    const {done, target} = weekProgress(state, cycle, date);
-    // No scheduled work this week is different from having completed it.
-    return target === 0 || done < target;
+    // Fold only targets met before today. Tapping a checkbox must not move the
+    // next habit under the user's finger, even on the last day of a cycle.
+    const {kind, week, done} = todayPlan(state, cycle, date);
+    const beforeToday = week.done - Number(done);
+    return kind === 'expired' || week.target === 0 || beforeToday < week.target;
   });
 }
 

@@ -30,7 +30,7 @@ test('habit, goal and reward icon pickers',async t=>{
 
  await t.test('new exercise icons persist, and editing a template leaves its active snapshot alone',()=>{
   act('add-habit');type('椭圆机 20 分钟');
-  get('#start-form details summary').click();tab('运动');pick('elliptical');
+  get('#start-form .pick-art').click();tab('运动');pick('elliptical');
   selected('elliptical','椭圆机','运动');submit();
   act('check');
   page('templates');
