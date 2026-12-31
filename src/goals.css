@@ -48,6 +48,12 @@
 
 .goal-detail .goal-progress{margin:8px 0 20px}
 .goal-progress+.detail-outcome{border-top:none;padding-top:0}
+.next-milestone{margin:0 0 15px;overflow-wrap:anywhere}
+.next-milestone strong{font-size:15px}
+.next-milestone small{display:block;margin-top:4px}
+.goal-detail .detail-outcome{margin-bottom:16px}
+.goal-detail>.sheet-fold>summary .sub{margin-left:auto;overflow-wrap:anywhere;text-align:right}
+.goal-detail>.sheet-fold>summary:after{margin-left:5px;flex:none}
 /* Secondary actions stay out of the default sheet. */
 .goal-option,.goal-detail #detail-options>details>summary{display:flex;align-items:center;gap:8px;min-height:49px;color:var(--ink);font-weight:500;font-size:15px;width:100%}
 .goal-option svg{width:17px;height:17px;color:var(--muted);margin-left:auto}
