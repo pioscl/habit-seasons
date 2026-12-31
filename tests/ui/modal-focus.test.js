@@ -38,3 +38,59 @@ test('dialogs initially focus their heading, leaving the close button keyboard a
  action('new-and-start');check('新建习惯');action('close');
  assert.equal(dialog.open,false);
 });
+
+test('a backdrop tap dismisses the progress sheet without committing or closing from inside',async t=>{
+ const {document,window}=setupDOM(t);
+ const {createGoal}=await import('../../src/goal-model.js');
+ const s=populatedState();
+ createGoal(s,{title:'阅读',targetValue:18,unit:'讲',completionPoints:100});
+ localStorage.setItem(LOCAL_DATA_KEY,JSON.stringify(s));
+ await import('../../src/app.js?backdrop');
+ const get=selector=>{const el=document.querySelector(selector);assert.ok(el,selector);return el};
+ const dialog=get('#dialog');
+ get('.nav [data-page=goals]').click();
+ const open=()=>get('.goal-add-progress').click();
+ const event=(type,target,x,y,button=0)=>target.dispatchEvent(new window.MouseEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,button}));
+ const tap=(target,x,y,button=0)=>{
+  event('pointerdown',target,x,y,button);
+  event('pointerup',target,x,y,button);
+  event('click',target,x,y,button);
+ };
+ const before=localStorage.getItem(LOCAL_DATA_KEY);
+ t.mock.method(dialog,'getBoundingClientRect',()=>({left:0,right:400,top:500,bottom:850}));
+ open();
+ get('#goal-progress-value').value='3';
+ tap(get('.modal-body'),100,620);
+ tap(dialog,100,820);
+ assert.ok(dialog.open);
+ assert.equal(get('#goal-progress-value').value,'3');
+
+ // Starting in the form and releasing over the backdrop is not a tap.
+ event('pointerdown',get('.modal-body'),100,620);
+ event('click',dialog,100,300);
+ assert.ok(dialog.open);
+ // Dragging over the backdrop, a canceled touch, or a secondary click must not close.
+ event('pointerdown',dialog,100,100);
+ event('pointermove',dialog,100,150);
+ event('click',dialog,100,100);
+ assert.ok(dialog.open);
+ event('pointerdown',dialog,100,300);
+ event('pointercancel',dialog,100,300);
+ event('click',dialog,100,300);
+ assert.ok(dialog.open);
+ tap(dialog,100,300,2);
+ assert.ok(dialog.open);
+ tap(dialog,100,300);
+ assert.equal(dialog.open,false);
+ assert.equal(localStorage.getItem(LOCAL_DATA_KEY),before);
+ open();
+ assert.equal(get('#goal-progress-value').value,'');
+ // Desktop dialogs also support clicking the backdrop to either side.
+ t.mock.method(dialog,'getBoundingClientRect',()=>({left:100,right:500,top:100,bottom:600}));
+ tap(dialog,550,300);
+ assert.equal(dialog.open,false);
+ open();
+ get('.modal-head .close').click();
+ assert.equal(dialog.open,false);
+ assert.equal(localStorage.getItem(LOCAL_DATA_KEY),before);
+});
