@@ -22,17 +22,30 @@ export function createFolds(){
   control.setAttribute('aria-expanded',String(open));
   document.getElementById('rows-'+key).hidden=!open;
  }
- function section(key,label,count,body,{expanded=false}={}){
+ function sectionParts(key,label,count,{expanded=false}={}){
   const stored=preferences()[key];
   const open=overrides.get(key)??(typeof stored==='boolean'?stored:expanded);
-  return `<section class="list-section" aria-labelledby="toggle-${key}">
-   <div class="section-heading"><h2><button id="toggle-${key}" data-action="toggle-section" data-id="${key}" aria-expanded="${open}" aria-controls="rows-${key}">
-    ${renderIcon('chevron-right')}${label}<span>${count}</span></button></h2></div>
-   <div id="rows-${key}" ${open?'':'hidden'}>${body}</div></section>`;
+  const heading=`<div class="section-heading"><h2><button id="toggle-${key}" data-action="toggle-section" data-id="${key}" aria-expanded="${open}" aria-controls="rows-${key}">
+    ${renderIcon('chevron-right')}${label}<span>${count}</span></button></h2></div>`;
+  return {open,heading};
  }
- return {section,set,reset:()=>overrides.clear(),toggle(key){
+ function section(key,label,count,body,options){
+  const {open,heading}=sectionParts(key,label,count,options);
+  return `<section class="list-section" aria-labelledby="toggle-${key}">
+   ${heading}<div id="rows-${key}" ${open?'':'hidden'}>${body}</div></section>`;
+ }
+ // Put the control in the fixed list header and only the items in the scrolling list.
+ function pinnedSection(key,label,count,body,options){
+  const {open,heading}=sectionParts(key,label,count,options);
+  return {header:`<div class="pinned-section-heading">${heading}</div>`,
+   content:`<section class="list-section pinned-section-rows" id="rows-${key}" aria-labelledby="toggle-${key}" ${open?'':'hidden'}>${body}</section>`};
+ }
+ return {section,pinnedSection,set,reset:()=>overrides.clear(),toggle(key){
   const button=document.getElementById('toggle-'+key);
-  set(key,button.getAttribute('aria-expanded')!=='true',true);
+  const open=button.getAttribute('aria-expanded')!=='true';
+  set(key,open,true);
+  // Opening a pinned section from farther down the list should reveal its first row.
+  if(open&&button.closest('.pinned-section-heading'))document.getElementById('rows-'+key).closest('.page-list').scrollTop=0;
  }};
 }
 
