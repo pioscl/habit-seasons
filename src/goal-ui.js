@@ -70,6 +70,15 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
  function goalTab(goal){
   return goal.status==='completed'||goal.status==='abandoned'?'history':'current';
  }
+ // History follows the latest closure, rather than when the goal was created.
+ function historyTime(goal){
+  if(goal.status==='completed')return Date.parse(goal.completedAt);
+  for(let i=goal.history.length-1;i>=0;i--){
+   const event=goal.history[i];
+   if(event.type==='status'&&event.to==='abandoned')return Date.parse(event.at);
+  }
+  return Date.parse(goal.createdAt);
+ }
  function renderPage(){
   const all=getState().goals.slice().reverse();
   // Keep the committed row in place through the next tap. History uses the stored status.
@@ -79,7 +88,8 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
    <div class="section-tabs" role="group" aria-label="目标列表">${tabs.map(([id,label])=>`<button data-action="goal-tab" data-id="${id}" class="${tab===id?'selected':''}" aria-pressed="${tab===id}">${label}</button>`).join('')}</div>`;
   const rows=goals=>goals.map(goalRow).join('');
   if(tab==='history'){
-   const filtered=list.filter(g=>historyFilter==='all'||g.status===historyFilter);
+   const filtered=list.filter(g=>historyFilter==='all'||g.status===historyFilter)
+    .map(goal=>({goal,at:historyTime(goal)})).sort((a,b)=>b.at-a.at).map(({goal})=>goal);
    const content=rows(filtered)||`<div class="empty">${icon('goals')}<h3>${list.length?'没有符合条件的目标':'暂无历史目标'}</h3><p>已完成和已放弃的目标会保留在这里。</p></div>`;
    return {key:tab+historyFilter,header:header+filters('goal-filter','目标状态',historyChoices,historyFilter),content};
   }
