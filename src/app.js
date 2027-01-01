@@ -1,3 +1,4 @@
+import {bindSheet,countBalance} from './motion.js';
 import {createHabitLibrary,nextPeriod} from './habit-library.js';
 import {createFolds,revealRow} from './list-controls.js';
 import {GOAL_ICONS,GOAL_ICON_GROUPS,suggestGoalIcon} from './habit-icons.js';
@@ -60,10 +61,12 @@ function commit(fn,{replace=false,afterSave}={}){
  const serialized=JSON.stringify(next);
  try{localStorage.setItem(KEY,serialized)}
  catch{throw new Error('保存失败，设备空间不足或浏览器禁止存储。本次操作未生效。')}
+ const previous=replace?null:balance(state);
  state=next;lastRaw=serialized;storageError='';
  if(replace)resetLists();
  afterSave?.();
  render();
+ if(!replace)queueMicrotask(()=>{if(state===next)countBalance(el,previous,balance(next))});
  return result;
 }
 let toastTimer;
@@ -146,6 +149,7 @@ dialog.addEventListener('click',event=>{
  event.stopPropagation();
  dismiss();
 });
+bindSheet(dialog,dismiss);
 dialog.addEventListener('cancel',event=>{event.preventDefault();dismiss()});
 const daysCN=['日','一','二','三','四','五','六'];
 const shortDate=d=>`${+d.slice(5,7)}月${+d.slice(-2)}日`;
@@ -770,11 +774,15 @@ function confirmUndo(id){
 }
 function markToday(id,fromRecord=false){
  const c=state.cycles.find(c=>c.id===id);
+ const filled=el.querySelectorAll('.mini-progress .filled').length;
+ const cleared=el.querySelector('.required-complete');
  const points=commit(s=>checkIn(s,id));
  if(fromRecord)detail(id,cycleCalendarView.endWeek);
  else{
   const control=el.querySelector(`[data-action="undo"][data-id="${id}"]`);
   control?.classList.add('just-checked');
+  el.querySelectorAll('.mini-progress .filled')[filled]?.classList.add('new-step');
+  if(!cleared)el.querySelector('.required-complete')?.classList.add('just-cleared');
   control?.focus({preventScroll:true});
  }
  const bonus=points-c.snapshot.points;
