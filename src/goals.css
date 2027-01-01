@@ -105,3 +105,17 @@
 .goal-meta .milestone-hint{font-weight:500}
 .goal-line .goal-progress{width:calc(100% - 30px - var(--gap));margin-right:0;height:5px}
 @media(max-width:760px){.goal-line .goal-progress{width:calc(100% - 27px - var(--gap))}}
+
+.progress-context{display:flex;align-items:baseline;justify-content:space-between;gap:4px 16px;flex-wrap:wrap;margin:6px 0 16px}
+.progress-context strong{font-size:16px}
+.progress-context span{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.progress-entry{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;border:1px solid var(--thin);border-radius:12px}
+.progress-entry:focus-within{border-color:var(--accent)}
+.progress-entry button{color:var(--accent);min-height:52px;font-size:24px;line-height:1}
+.progress-entry button:disabled{color:var(--muted);opacity:.45}
+.progress-entry label{margin:0;display:flex;gap:5px;align-items:center;justify-content:center;cursor:text}
+.progress-entry input{width:calc(var(--digits,1) * 1ch + 4px);min-width:0;padding:4px 0;background:transparent;text-align:center;font-size:22px;font-weight:600;border:0;outline:none;appearance:textfield;-moz-appearance:textfield}
+.progress-entry input::-webkit-inner-spin-button,.progress-entry input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.progress-entry label>span:last-child{flex:none;color:var(--muted);font-weight:400}
+
+#progress-preview{margin:12px 0 0;text-align:center;font-size:14px;overflow-wrap:anywhere}

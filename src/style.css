@@ -191,7 +191,7 @@ details[open]>summary svg{transform:rotate(90deg)}
 .activity-list li+li,.activity-log li+li{border-top:1px solid var(--line)}
 .activity-list .row-open{padding-block:15px}
 .activity-list .copy small{font-size:14px}
-.activity-since{font-weight:550;color:var(--ink)}
+.activity-since{font-weight:400}
 .activity-quick{flex:none;font-weight:550;color:var(--accent);font-size:14px;min-width:56px;text-align:right}
 .activity-quick[data-action=activity-undo]{color:var(--muted);font-weight:500}
 .activity-log{border-top:1px solid var(--line);margin-top:16px}
@@ -633,7 +633,6 @@ fieldset legend{margin-top:0}
 .list-filters button[aria-pressed=true]:before{content:'';position:absolute;inset:7px 0;background:var(--soft);border-radius:9px;z-index:-1}
 @media(max-width:360px){.list-filters button{padding-inline:8px}}
 .template-history h3{font-size:14px;margin-top:12px}
-.habit-defaults{width:100%;border-block:1px solid var(--line);margin-block:12px}
 .modal-body .archive-note{color:var(--warn);margin-bottom:0}
 .start-submit{display:flex;align-items:center;gap:16px}
 .start-submit .btn{flex:1}
@@ -660,21 +659,22 @@ fieldset legend{margin-top:0}
 .row-detail{padding-bottom:17px}
 .row-detail .row{font-size:13px}
 .row-detail .row:first-of-type{color:#3b5047}
+.filter-button{display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var(--muted)}
+.filter-button span{height:16px;width:16px;border:1.5px solid #98a79f;border-radius:5px;display:grid;place-items:center}
+.filter-button[aria-pressed=true]{color:var(--accent);font-weight:550}
+.filter-button[aria-pressed=true] span{color:white;background:var(--accent);border-color:var(--accent)}
+.filter-button svg{height:14px;width:14px;stroke-width:2.6}
+.wallet-summary{display:flex;align-items:center;gap:4px;min-width:0;margin-inline:4px;flex-wrap:wrap}
+.wallet-summary svg{width:21px;height:21px}
+.wallet-summary strong{font-size:16px;overflow-wrap:anywhere}
+.wallet-summary small{font-size:13px;margin-left:3px;font-weight:450}
+.wallet-totals{font-size:13px;color:var(--muted);margin:14px 0 4px}
 .library-tabs{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);margin-bottom:3px}
 .library-tabs .section-tabs{margin:0;border:0}
-.filter-button{display:flex;gap:6px;align-items:center;justify-content:center;color:var(--muted);min-width:44px;margin-right:-9px;font-size:14px}
-.filter-button[aria-pressed=true]{color:var(--accent);margin-right:0}
-.filter-choices button{font-size:16px;width:100%;min-height:56px;border-top:1px solid var(--line)}
-.filter-choices button[aria-pressed=true]{color:var(--accent);font-weight:600}
 .section-heading h2 button{min-height:48px}
 .section-heading h2 svg{color:var(--muted)}
 .section-tabs button,.text-btn,.btn{font-size:14px}
 .list-section .text-btn{min-width:44px}
-.wallet-summary{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;margin:16px 0 14px;gap:16px}
-.wallet-summary>div>span{font-size:14px;color:var(--muted)}
-.wallet-summary strong{display:block;font-size:34px;line-height:1.25;font-weight:650;letter-spacing:-1px;color:var(--accent)}
-.wallet-summary small{margin-left:6px;font-size:14px;color:inherit;font-weight:500}
-.wallet-summary p{color:var(--muted);text-align:right;font-size:13px;line-height:1.8}
 .reward-list .habit-row{min-height:76px}
 .reward-list .habit-icon,.reward-list .habit-icon svg{width:33px;height:33px}
 .reward-list [data-action=redeem]{min-width:56px}
@@ -719,7 +719,7 @@ fieldset legend{margin-top:0}
 .nav{padding:0 6px env(safe-area-inset-bottom);border-color:#e0e9e3}
 @media(max-width:375px){:root{--gutter:16px;--gap:10px}.page-actions{gap:0}.page-actions .wallet-pill{padding:0;font-size:13px}.page-head .weekday{margin-left:6px}.page-head h1{font-size:24px}.mini-progress{width:42px}.habit-view-switch button{padding-inline:10px}}
 @media(max-width:350px){.mini-progress{display:none}.page-head h1{font-size:22px}.page-head .weekday{display:none}.start-submit{gap:8px}.page-actions .wallet-pill b{max-width:64px;overflow:hidden;text-overflow:ellipsis}.habit-section-title h2{gap:5px}}
-@media(max-height:680px){:root{--nav-height:58px}.list-page .main{padding-top:max(6px,env(safe-area-inset-top))}.page-head{margin-bottom:4px}.week-strip{padding-bottom:8px}.list-tools{padding-top:3px}.habit-row{min-height:58px}.habit-group .row-open{min-height:54px}.habit-group{margin-bottom:10px}.wallet-summary{margin:6px 0}}
+@media(max-height:680px){:root{--nav-height:58px}.list-page .main{padding-top:max(6px,env(safe-area-inset-top))}.page-head{margin-bottom:4px}.week-strip{padding-bottom:8px}.list-tools{padding-top:3px}.habit-row{min-height:58px}.habit-group .row-open{min-height:54px}.habit-group{margin-bottom:10px}}
 }
 
 /* Match fold controls across sections. */

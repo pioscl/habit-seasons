@@ -156,12 +156,11 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
   const next=milestones.find(m=>milestoneValue(goal,m)>current);
   if(!next)return '';
   const target=milestoneValue(goal,next);
-  const gap=(quantityUnits(target)-quantityUnits(current))/SCALE;
   const expired=next.deadline&&next.deadline<today();
   const reward=expired?'已逾期 · 无奖励':next.points?`+${number(next.points)} 分`:'';
   return `<div class="next-milestone">
    <div class="row"><strong>下个里程碑 · ${number(target)} ${esc(goal.unit)}</strong><b class="${expired?'overdue':'logged'}">${reward}</b></div>
-   <small>还差 ${number(gap)} ${esc(goal.unit)}${next.deadline?' · '+date(next.deadline)+' 截止':''}</small>
+   ${next.deadline?`<small>${date(next.deadline)} 截止</small>`:''}
   </div>`;
  }
  function milestoneView(goal,milestones){
@@ -260,7 +259,46 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
   if(editing&&!entry)throw new Error('进度记录不存在。');
   if(!editing&&goal.status!=='active')throw new Error('请先恢复目标，再添加进度。');
   const max=(quantityUnits(goal.targetValue)-Math.round(goalProgress(goal)*SCALE)+(entry?quantityUnits(entry.value):0))/SCALE;
-  modal(editing?'修改进度':'增加进度',`<form id="goal-progress-form" data-goal-form data-id="${id}" data-event-id="${entry?.id||''}"><p>${esc(goal.title)}<br>当前 ${number(goalProgress(goal))} / ${number(goal.targetValue)} ${esc(goal.unit)}</p>${entry?`<p>原记录：+${number(entry.value)} ${esc(goal.unit)} · ${timestamp(entry.createdAt)}</p>`:''}<label for="goal-progress-value">${editing?'这条记录的进度':'本次增加'}（${esc(goal.unit)}）</label><input id="goal-progress-value" name="value" type="number" inputmode="decimal" min="0.000001" max="${max}" step="0.000001" required ${entry?`value="${entry.value}"`:'autofocus placeholder="例如：3"'}><p class="form-note">${editing?'填写修改后的正数，无需输入负数。保存时会重新结算里程碑和完成奖励；若扣回积分后余额不足，此次修改不会保存。':`最多可增加 ${number(max)} ${esc(goal.unit)}，达到目标时自动完成并发放奖励。`}</p><div class="modal-actions"><button type="button" class="btn secondary" data-action="goal-detail" data-id="${id}">返回</button><button class="btn" type="submit">${editing?'保存并重新结算':'增加进度'}</button></div></form>`);
+  const unit=esc(goal.unit),initial=entry?entry.value:max>=1?1:'';
+  modal(editing?'修改进度':'增加进度',`<form id="goal-progress-form" data-goal-form data-id="${id}" data-event-id="${entry?.id||''}">
+   <div class="progress-context"><strong>${esc(goal.title)}</strong><span>${number(goalProgress(goal))} / ${number(goal.targetValue)} ${unit}</span></div>
+   ${entry?`<p>原记录 +${number(entry.value)} ${unit} · ${timestamp(entry.createdAt)}</p>`:''}
+   <div class="progress-entry">
+    <button type="button" data-step="-1" aria-label="减少 1 ${unit}">−</button>
+    <label><span class="sr-only">${editing?'修改记录':'本次增加'}（${unit}）</span>
+     <input id="goal-progress-value" name="value" type="number" inputmode="decimal" min="0.000001" max="${max}" step="0.000001" required value="${initial}" placeholder="0" aria-describedby="progress-preview">
+     <span aria-hidden="true">${goal.unit.length<=4?unit:''}</span></label>
+    <button type="button" data-step="1" aria-label="增加 1 ${unit}">+</button>
+   </div>
+   <p id="progress-preview" class="form-note" role="status"></p>
+   ${editing?'<p class="form-note">保存后重新结算奖励，积分不足时无法扣回。</p>':''}
+   <div class="modal-actions"><button type="button" class="btn secondary" data-action="goal-detail" data-id="${id}">返回</button><button class="btn" type="submit">保存</button></div>
+  </form>`);
+  const input=document.getElementById('goal-progress-value'),form=input.form;
+  const preview=form.querySelector('#progress-preview'),steps=form.querySelectorAll('[data-step]');
+  const limit=quantityUnits(max);
+  function update(){
+   input.style.setProperty('--digits',Math.max(1,input.value.length));
+   const units=quantityUnits(input.valueAsNumber);
+   steps[0].disabled=!(units>SCALE);
+   steps[1].disabled=(units===null&&!!input.value)||(units||0)+SCALE>limit;
+   if(!units||units>limit){
+    preview.textContent=(editing?'最多可填 ':'最多可增加 ')+number(max)+' '+goal.unit;
+    return;
+   }
+   const total=quantityUnits(goal.targetValue)-limit+units;
+   const hit=goal.milestones.some(m=>!milestoneReached(goal,m)&&quantityUnits(milestoneValue(goal,m))<=total);
+   const result=units===limit?(editing?' · 已达目标':' · 自动完成并结算奖励'):hit?' · 达成里程碑':'';
+   preview.textContent='保存后 '+number(total/SCALE)+' / '+number(goal.targetValue)+' '+goal.unit+result;
+  }
+  for(const button of steps)button.onclick=()=>{
+   const units=quantityUnits(input.valueAsNumber)||0;
+   input.value=String((units+Number(button.dataset.step)*SCALE)/SCALE);
+   input.dispatchEvent(new Event('input',{bubbles:true}));
+  };
+  input.addEventListener('input',update);
+  input.addEventListener('focus',()=>input.select(),{once:true});
+  update();
  }
  function rewardForm(id){
   const goal=getGoal(id),current=goal.completionPoints;

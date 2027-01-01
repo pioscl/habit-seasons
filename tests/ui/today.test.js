@@ -275,7 +275,7 @@ test('today list and quick actions',async t=>{
   assert.equal(get('#detail-options').hidden,true);
   assert.equal(get('.goal-detail .sheet-fold').closest('[hidden]'),null);
   assert.match(get('.detail-caption').textContent,/2027.01.31/);
-  assert.match(get('.next-milestone').textContent,/0.3 公里.*\+15 分\s*还差 0.2 公里/);
+  assert.match(get('.next-milestone').textContent,/0.3 公里.*\+15 分/);
   click('#dialog [data-action=goal-progress]');
   get('#goal-progress-value').value='0.2';
   get('#goal-progress-form').requestSubmit();

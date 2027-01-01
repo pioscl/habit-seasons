@@ -84,7 +84,7 @@ test('a backdrop tap dismisses the progress sheet without committing or closing 
  assert.equal(dialog.open,false);
  assert.equal(localStorage.getItem(LOCAL_DATA_KEY),before);
  open();
- assert.equal(get('#goal-progress-value').value,'');
+ assert.equal(get('#goal-progress-value').value,'1');
  // Desktop dialogs also support clicking the backdrop to either side.
  t.mock.method(dialog,'getBoundingClientRect',()=>({left:100,right:500,top:100,bottom:600}));
  tap(dialog,550,300);

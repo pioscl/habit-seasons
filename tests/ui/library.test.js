@@ -41,8 +41,7 @@ test('one habit row per template, unarchived cycles outrank a disabled template'
  assert.equal(get('#rows-inactive .row-open').dataset.id,e.id);
  assert.equal(get('#rows-active .row-open').dataset.id,a.id);
  assert.equal(get('#rows-expired [data-action=detail]').dataset.id,expired.id);
- action('choose-filter');
- action('library-filter','qualified');
+ action('library-filter');
  assert.equal(get('#dialog').open,false);
  assert.equal(document.querySelectorAll('main .habit-row').length,1);
  action('template-history',a.id);
@@ -62,6 +61,8 @@ test('one habit row per template, unarchived cycles outrank a disabled template'
  assert.equal(get('.page-list').scrollTop,55);
  action('templates-active');
  assert.match(get('.filter-button[aria-pressed=true]').textContent,/曾经达标/);
+ action('library-filter');
+ assert.equal(document.querySelectorAll('main .habit-row').length,5);
  assert.deepEqual(data(),s);
 });
 test('saving only the template warns about discarded cycle settings and allows returning',async t=>{
