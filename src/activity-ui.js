@@ -43,7 +43,7 @@ export function createActivityUI({getState,commit,modal,close,toast,esc,icon,emp
    const {id,dates}=item,date=dates[0],name=esc(item.name),done=date===now;
    const when=elapsed(date,now),exact=date?calendarLabel(date,now):'尚未记录';
    const subtitle=done?`<span class="today-saved">${icon('check')}今天已记录</span>`:date?
-    `<span class="activity-since">${when}</span> · <time datetime="${date}">${exact.split(' ')[0]}</time>`:exact;
+    `<time class="activity-since" datetime="${date}">${when}</time>`:exact;
    return `<li>
     <button class="row-open" data-action="activity-detail" data-id="${id}" aria-haspopup="dialog" aria-label="${name}，${date?when+'，'+exact:exact}，查看记录和补记">
      <span class="habit-icon">${icon(item.icon)}</span>
@@ -97,7 +97,7 @@ export function createActivityUI({getState,commit,modal,close,toast,esc,icon,emp
    </div>
    ${recent?`<ul class="activity-log">${recent}</ul>`:''}
    ${logs.length>3?`<details class="sheet-fold"><summary>更早记录 <span class="sub">${logs.length-3} 次</span></summary><ul class="activity-log">${logs.slice(3).join('')}</ul></details>`:''}`,
-   {art:item.icon,caption:`<span>${dates.length?'上次 · '+elapsed(dates[0],now):'暂无记录'}</span>${dates.length?`<span>共 ${dates.length} 次</span>`:''}`});
+   {art:item.icon,caption:`<span>${dates.length?'共 '+dates.length+' 次':'暂无记录'}</span>`});
  }
 
  function dateForm(key){

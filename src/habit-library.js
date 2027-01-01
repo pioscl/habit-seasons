@@ -91,7 +91,7 @@ export function createHabitLibrary({getState,folds,head,tabs,addAction,historyRo
   const navigation=tabs([['templates-active','习惯库',!past],['history-cycles','往期',past]]);
   if(past)return archive(title+navigation);
   if(!getState().templates.length)return library(title+navigation);
-  const filter=`<button class="filter-button" data-action="choose-filter" aria-haspopup="dialog" aria-label="筛选习惯" aria-pressed="${qualified}">${qualified?'曾经达标':''}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button>`
+  const filter=`<button class="filter-button" data-action="library-filter" aria-pressed="${qualified}"><span aria-hidden="true">${qualified?icon('check'):''}</span>曾经达标</button>`;
   return library(title+`<div class="library-tabs">${navigation}${filter}</div>`);
  }
  function detail(id){
@@ -102,13 +102,11 @@ export function createHabitLibrary({getState,folds,head,tabs,addAction,historyRo
   const ids=new Set(cycles.map(c=>c.id));
   const total=state.checkins.filter(x=>ids.has(x.cycleId)).length;
   const completed=previous.filter(c=>c.status==='completed').length;
-  const settings=`<button class="row-open habit-defaults" data-action="edit-template" data-id="${id}"><span class="copy"><strong>默认设置</strong><small>每次 ${t.points} 分 · 编辑与管理习惯</small></span>${icon('chevron-right')}</button>`;
   const fallback=t.archived?'':`<button class="btn detail-cta" data-action="start" data-id="${id}">${icon('plus')}${cycles.length?'开始新一期':'开始第一期'}</button>`;
   modal(t.name,`<div class="template-history">
    ${t.archived?`<p>已停用，${current?'本期仍可继续，':''}恢复后可开启新一期。</p><button class="text-btn" data-action="restore-template" data-id="${id}">恢复习惯</button>`:''}
    ${current?`<h3>本期</h3>${historyRow(current)}`:fallback}
-   ${settings}
-   ${previous.length?`<h3>各期历程</h3>${previous.map(historyRow).join('')}`:''}</div>`,{
+   ${previous.length?`<h3>往期</h3>${previous.map(historyRow).join('')}`:''}</div>`,{
     art:t.icon,caption:`<span>共 ${cycles.length} 期</span><span>达标 ${completed} 期</span><span>打卡 ${total} 次</span>`,
     tool:`<button class="detail-edit" data-action="edit-template" data-id="${id}" aria-label="编辑习惯" title="编辑习惯">${icon('edit')}</button>`
    });
@@ -117,8 +115,7 @@ export function createHabitLibrary({getState,folds,head,tabs,addAction,historyRo
   'templates-active':()=>{past=false;render()},
   'history-cycles':()=>{past=true;render()},
   'period-filter':id=>{if(results.some(([key])=>key===id)){result=id;render()}},
-  'choose-filter':()=>modal('筛选习惯',`<div class="filter-choices">${[['all','全部习惯'],['qualified','曾经达标']].map(([id,n])=>`<button class="row" data-action="library-filter" data-id="${id}" aria-pressed="${(id==='qualified')===qualified}">${n}${(id==='qualified')===qualified?icon('check'):''}</button>`).join('')}</div>`),
-  'library-filter':id=>{qualified=id==='qualified';close();render()},
+  'library-filter':()=>{qualified=!qualified;render();document.querySelector('.filter-button')?.focus({preventScroll:true})},
   'template-history':detail
  }};
 }

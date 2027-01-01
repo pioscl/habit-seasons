@@ -40,7 +40,7 @@ test('last occurrence in the records page',async t=>{
   submit();
   assert.equal(state().activities[0].icon,'bedding');
   assert.equal(get('.activity-since').textContent,'15 天前');
-  assert.equal(get('.activity-list time').textContent,'12月12日');
+  assert.match(get('.activity-list .row-open').getAttribute('aria-label'),/12月12日/);
   assert.equal(get('.activity-list time').dateTime,'2026-12-12');
   assert.equal(get('.wallet-pill b').textContent,'0');
   page('home');assert.doesNotMatch(get('main').textContent,/换被套/);

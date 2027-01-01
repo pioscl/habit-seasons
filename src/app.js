@@ -112,8 +112,8 @@ function empty(title,text='',button=''){
 }
 const addAction=(action,label,style='text-btn page-action')=>`<button class="${style}" data-action="${action}" aria-label="${label}" title="${label}" aria-haspopup="dialog">${icon('plus')}${style.includes('page-action')?'':label}</button>`;
 function head(title,sub='',action=''){
- const amount=page==='gift'?null:balance(state);
- const wallet=amount===null?'':`<button class="wallet-pill" data-page="gift" aria-label="可用积分 ${amount}，查看奖励">${icon('coin')}<b>${amount.toLocaleString()}</b></button>`;
+ const amount=balance(state);
+ const wallet=page==='gift'?`<div class="wallet-summary"><span class="sr-only">可用积分</span>${icon('coin')}<strong>${amount.toLocaleString()}<small>分</small></strong></div>`:`<button class="wallet-pill" data-page="gift" aria-label="可用积分 ${amount}，查看奖励">${icon('coin')}<b>${amount.toLocaleString()}</b></button>`;
  return `<header class="page-head"><div><h1>${title}</h1>${sub?`<p class="sub">${sub}</p>`:''}</div>
  <div class="page-actions">${wallet}<button class="topbar-settings" data-page="settings" aria-label="数据与设置" ${page==='settings'?'aria-current="page"':''}>${icon('settings')}</button>${action}</div></header>`;
 }
@@ -282,7 +282,7 @@ function tick(c){return c.completionThreshold===null?'':`<b class="limit" aria-h
 function habitRow(c){
  const a=cycleToday(c),week=a.week,verbose=habitView==='detail';
  const achieved=week.target>0&&week.done>=week.target;
- const weekText=c.frequency.type==='weekly'?weeklyLabel(week):week.target?`${achieved?'本周达标 ·':'本周'} ${formatWeekProgress(week)}${week.done>week.target?'':' 次'}`:'本周无安排';
+ const weekText=c.frequency.type==='weekly'?weeklyLabel(week):week.target?`本周 ${formatWeekProgress(week)}${week.done>week.target?'':' 次'}`:'本周无安排';
  const expired=a.kind==='expired';
  let info=weekText;
  if(a.kind==='future')info=`${shortDate(c.startDate)}开始`;
@@ -296,12 +296,14 @@ function habitRow(c){
   const {counted,planned,rate}=cyclePlanProgress(c),note=todayExplanation(c,a);
   more=`<div class="row-detail">${note?`<p>${note}</p>`:''}<div class="row"><span>本期 ${counted} / ${planned} 次</span>${threshold(c,counted)||`<span>${rate}%</span>`}</div>
    <div class="progress" role="progressbar" aria-label="${esc(c.snapshot.name)}计划完成率" aria-valuenow="${rate}" aria-valuemin="0" aria-valuemax="100"><i style="width:${rate}%"></i>${tick(c)}</div>
-   <div class="row"><span>${fmt(c.startDate)} – ${fmt(c.endDate)}</span><span>+${c.snapshot.points} 分 / 次</span></div>${weeklyBonusNote(c)}</div>`;
+   ${weeklyBonusNote(c)}</div>`;
  }
  const note=c.note?.trim();
  if(!verbose&&a.kind==='required'&&c.frequency.type!=='weekly')info='';
  const inlineNote=note&&!verbose&&note.length<=14&&!note.includes('\n')&&!!info;
- const secondary=verbose&&(c.frequency.type!=='weekly'||a.kind==='future'||expired)?`${schedule(c)} · ${info}`:info;
+ if(verbose&&expired)info=shortDate(c.endDate)+'到期';
+ const expiring=verbose&&!expired&&a.kind!=='future'&&daysBetween(c.endDate,today())<=7;
+ const secondary=verbose?[info,expiring?(c.endDate===today()?'今天到期':shortDate(c.endDate)+'到期'):'','+'+c.snapshot.points+' 分 / 次'].filter(Boolean).join(' · '):info;
  return `<li class="habit-row ${a.done?'done':''} ${verbose?'verbose':''}">
  <button class="row-open" data-action="detail" data-id="${c.id}" aria-label="查看${esc(c.snapshot.name)}详情，${expired?'去归档':a.status}${secondary?'，'+secondary:''}${note?'，'+esc(note):''}">
  ${habitIcon(c.snapshot)}<span class="copy"><strong>${esc(c.snapshot.name)}</strong>${inlineNote?'':cycleNote(c)}
@@ -348,15 +350,14 @@ function redemptionRow(record){
 function rewards(){
  const past=rewardTab==='history';
  const available=past?[]:state.rewards.filter(r=>rewardAvailable(state,r));
- const spent=state.redemptions.reduce((sum,r)=>sum+r.cost,0);
+ const spent=past?state.redemptions.reduce((sum,r)=>sum+r.cost,0):0;
  const points=balance(state);
  const rows=past?[...state.redemptions].reverse().map(redemptionRow):available.map(r=>rewardRow(r,points));
  const list=rows.length?`<ul class="habit-list reward-list">${rows.join('')}</ul>`:past?empty('暂无兑换记录'):empty('暂无可兑换的奖励','',addAction('edit-reward','新建奖励','btn'));
  const header=`${head('奖励','',past||available.length?addAction('edit-reward','新建奖励'):'')}
- <div class="wallet-summary"><div><span>可用积分</span><strong>${points.toLocaleString()}<small>分</small></strong></div>
- <p>累计获得 ${earnedPoints(state).toLocaleString()}<br>已使用 ${spent.toLocaleString()}</p></div>
  ${tabs([['reward-shop','待兑换',!past],['reward-history','兑换记录',past]])}`;
- const content=`${list}${!past&&state.rewards.some(hiddenReward)?'<button class="text-btn" data-action="archived-rewards">查看已收起的奖励</button>':''}`;
+ const totals=past?`<p class="wallet-totals">累计获得 ${earnedPoints(state).toLocaleString()} 分 · 已使用 ${spent.toLocaleString()} 分</p>`:'';
+ const content=`${totals}${list}${!past&&state.rewards.some(hiddenReward)?'<button class="text-btn" data-action="archived-rewards">查看已收起的奖励</button>':''}`;
  return {key:rewardTab,header,content};
 }
 function archivedRewards(){

@@ -124,6 +124,7 @@ test('reward redemption modes',async t=>{
   assert.equal(document.querySelector('main [data-action="redeem"]'),null);
   assert.deepEqual(state().redemptions.map(r=>[r.name,r.cost]),[['购物卡',40],['新购物卡',50]]);
   act('reward-history');
+  assert.match(get('.wallet-totals').textContent,/累计获得 100 分 · 已使用 90 分/);
   const rows=document.querySelectorAll('.habit-row');
   assert.equal(rows.length,2);
   assert.ok(rows[0].querySelector('.redemption .reward-cost svg'));
