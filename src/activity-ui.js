@@ -104,10 +104,10 @@ export function createActivityUI({getState,commit,modal,close,toast,esc,icon,emp
   const [id,previous]=key.split('/'),item=get(id);
   const max=previous?today():shiftDate(today(),-1);
   const value=previous||latestMissingDay(item.dates,max);
-  const title=previous?'修改日期':'补记';
+  const title=previous?'修改记录日期':'补记事项';
   modal(title,`<form id="activity-date-form" data-activity-form="date" data-id="${id}" data-previous="${previous||''}">
    <p>${esc(item.name)}</p>
-   ${dateInput('实际日期',value,max)}
+   ${dateInput('完成事项的日期',value,max)}
    <div class="modal-actions">
     <button type="button" data-action="activity-detail" data-id="${id}">返回</button>
     ${previous?`<button type="button" class="remove-link" data-action="activity-delete-date" data-id="${key}">删除这次</button>`:''}
@@ -117,7 +117,7 @@ export function createActivityUI({getState,commit,modal,close,toast,esc,icon,emp
   const input=document.querySelector('#activity-date');
   input.addEventListener('change',()=>{
    const duplicate=input.value!==previous&&item.dates.includes(input.value);
-   document.querySelector('#form-error').textContent=duplicate?'这一天已经记过了，请选择其他日期。':'';
+   document.querySelector('#form-error').textContent=duplicate?'当天已有记录，每项每天只记一次。请选择其他日期。':'';
    document.querySelector('[form="activity-date-form"][type="submit"]').disabled=duplicate;
   });
  }

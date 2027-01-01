@@ -40,8 +40,8 @@ function cyclePlanProgress(c){
  const rate=Number(percent.toFixed(percent<0.1||percent>99.9?2:1));
  return {recorded,counted,planned,extra:recorded-counted,rate};
 }
-const cycleStatus=c=>({active:'进行中',completed:'已完成',failed:'未达标',ended:'提前结束'}[c.status]);
-const thresholdText=c=>c.completionThreshold===null?'沿用原规则：到期后确认完成，不设达标比例。':`达标要求 ${c.completionThreshold}% · 至少完成 ${requiredCheckins(c)} / ${expected(c)} 次`;
+const cycleStatus=c=>({active:'进行中',completed:'已达标',failed:'未达标',ended:'提前结束'}[c.status]);
+const thresholdText=c=>c.completionThreshold===null?'不设最低打卡次数，到期归档时视为达标':`本期达标要求 ${c.completionThreshold}% · 至少完成 ${requiredCheckins(c)} / ${expected(c)} 次`;
 const cycleNum=c=>state.cycles.filter(x=>x.templateId===c.templateId).findIndex(x=>x.id===c.id)+1;
 
 function load({initialize=true}={}){try{lastRaw=localStorage.getItem(KEY);state=lastRaw?upgrade(JSON.parse(lastRaw)):initialState();if(!lastRaw&&initialize){localStorage.setItem(KEY,JSON.stringify(state));lastRaw=localStorage.getItem(KEY)}storageError=''}catch(e){state=initialState();storageError='本地数据无法读取或浏览器禁止存储。已有数据不会被覆盖；请先导出原始数据，或导入有效备份。'}}
@@ -196,7 +196,7 @@ function home(){
  const summary=dayPlanSummary(state,active,now);
  const grouped={required:[],behind:[],optional:[],met:[],expired:[],rest:[],future:[]};
  for(const c of inList)grouped[cycleToday(c).kind].push(c);
- const labels={required:'今日必做',behind:'需补卡才能达标',optional:'今日可选',met:'已达标，可继续打卡',rest:'今天休息',future:'尚未开始',expired:'待归档'};
+ const labels={required:'今日必做',behind:'本周需补卡',optional:'今日可选',met:'本周已达标，可继续打卡',rest:'今天休息',future:'尚未开始',expired:'待归档'};
  const renderList=rows=>`<ul class="habit-list">${rows.map(habitRow).join('')}</ul>`;
  const cleared=summary.required>0&&summary.completedRequired===summary.required;
  const segments=summary.required>0&&summary.required<=8
@@ -219,7 +219,7 @@ function home(){
   return `<details class="quick-completed-group" id="${key}" ${expanded?'open':''}>
    <summary>${icon('chevron-right')}${title} <span>${rows.length} 项</span></summary>${renderList(rows)}</details>`;
  };
- const finished=fold('today-done','今日已完成',completed);
+ const finished=fold('today-done','今日已打卡',completed);
  const start=weekStart(now),checks=habitView==='detail'?state.checkins.filter(x=>x.date>=start&&x.date<=now).length:0;
  const folded=habitView==='quick'?fold('week-met','本周已达标',met):`<p class="week-summary">本周打卡 ${checks} 次</p>`;
  const header=`${top}${strip}
@@ -247,7 +247,7 @@ function sundayReview(){
  if(!review?.total)return '';
  return `<details class="sunday-review" ${el.querySelector('.sunday-review')?.open?'open':''}>
  <summary>${icon('chevron-right')}回顾本周 · ${review.items.length} 项可补记，共 ${review.total} 次</summary>
- <p class="sub">只补记已完成的事，本周日结束后无法补卡。</p>
+ <p class="sub">只补记已完成的习惯，最晚本周日。补卡不能撤销。</p>
  ${review.items.map(item=>{
   const c=state.cycles.find(c=>c.id===item.cycleId);
   return `<button class="row review-link" data-action="review-backfill" data-id="${c.id}"><span>${esc(c.snapshot.name)}</span><small>补 ${item.count} 次 ${icon('chevron-right')}</small></button>`;
@@ -256,10 +256,10 @@ function sundayReview(){
 function habitViewSwitch(){
  return `<div class="habit-view-switch" role="group" aria-label="习惯显示方式">${[['quick','简洁'],['detail','详细']].map(([value,label])=>`<button data-action="habit-view" data-id="${value}" aria-pressed="${habitView===value}">${label}</button>`).join('')}</div>`;
 }
-const todayLabels={required:'今日必做',optional:'今日可选',behind:'进度落后',met:'可继续打卡',rest:'今日休息',future:'尚未开始',expired:'待归档',inactive:'已归档'};
+const todayLabels={required:'今日必做',optional:'今日可选',behind:'本周需补卡',met:'本周已达标',rest:'今日休息',future:'尚未开始',expired:'待归档',inactive:'已归档'};
 function cycleToday(c){
  const plan=todayPlan(state,c);
- return {...plan,due:plan.actionable,status:plan.done?'今日已完成':todayLabels[plan.kind]};
+ return {...plan,due:plan.actionable,status:plan.done?'今日已打卡':todayLabels[plan.kind]};
 }
 function weeklyLabel({done,target}){
  if(!target)return '本周无安排';
@@ -268,15 +268,15 @@ function weeklyLabel({done,target}){
 }
 function todayExplanation(c,activity){
  if(c.frequency.type!=='weekly')return '';
- if(activity.kind==='behind')return `剩余日期不足，还需补记 ${activity.shortfall} 次才能达标。`;
+ if(activity.kind==='behind')return `本周剩余执行日不足，至少还需补卡 ${activity.shortfall} 次。`;
  if(activity.done||!activity.remaining||!activity.due)return '';
- return activity.kind==='required'?'本周剩下的执行日都需要打卡。':'';
+ return activity.kind==='required'?'本周剩余每个执行日都需打卡，才能达标。':'';
 }
 function threshold(c,counted){
  const required=requiredCheckins(c)
  if(required===null)return ''
  const left=required-counted
- return `<span class="${left<=0?'logged':''}">${left<=0?'本期已达标':`还差 ${left} 次达标`}</span>`
+ return `<span class="${left<=0?'logged':''}">${left<=0?'本期已达标':`距本期达标还差 ${left} 次`}</span>`
 }
 function tick(c){return c.completionThreshold===null?'':`<b class="limit" aria-hidden="true" style="left:${100*requiredCheckins(c)/Math.max(expected(c),1)}%"></b>`}
 function habitRow(c){
@@ -288,7 +288,7 @@ function habitRow(c){
  if(a.kind==='future')info=`${shortDate(c.startDate)}开始`;
  if(expired){
   const {counted,planned}=cyclePlanProgress(c);
-  info=`${shortDate(c.endDate)}到期 · 已完成 ${counted} / ${planned} 次`;
+  info=`${shortDate(c.endDate)}到期 · 本期 ${counted} / ${planned} 次`;
  }
  const control=a.due?`<button class="check" role="checkbox" aria-checked="${a.done}" data-action="${a.done?'undo':'check'}" data-id="${c.id}" aria-label="${a.done?'撤销':'完成'}今日${esc(c.snapshot.name)}，${a.status}" title="${a.done?'撤销打卡':'打卡'}"><span>${a.done?icon('check'):''}</span></button>`:'';
  let more='';
@@ -518,7 +518,7 @@ function templateForm(id){
 }
 function frequencyFields(frequency={type:'daily'}){return `${choiceField('frequency','执行频率',[['daily','每天'],['weekdays','指定星期'],['weekly','每周次数']],frequency.type,'segmented')}
  <div id="weekday-fields" ${frequency.type==='weekdays'?'':'hidden'}><fieldset class="choice-field"><legend>选择执行日</legend><div class="days">${[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" name="day" value="${d}" ${(frequency.days??[1,3,5]).includes(d)?'checked':''}><span>${['日','一','二','三','四','五','六'][d]}</span></label>`).join('')}</div></fieldset></div>
- <div id="weekly-fields" ${frequency.type==='weekly'?'':'hidden'}>${choiceField('times','每周目标次数',[1,2,3,4,5,6,7].map(n=>[n,String(n)]),frequency.times??3,'number-choices')}<p class="form-note">每周一重置，每天最多一次，达标后可继续打卡。</p></div>`}
+ <div id="weekly-fields" ${frequency.type==='weekly'?'':'hidden'}>${choiceField('times','每周目标次数',[1,2,3,4,5,6,7].map(n=>[n,String(n)]),frequency.times??3,'number-choices')}<p class="form-note">每周一重置，每天最多一次。超出周目标的打卡有积分，但不计入本期进度。</p></div>`}
 function readFrequency(data){const type=data.get('frequency');return type==='weekly'?{type,times:Number(data.get('times'))}:type==='weekdays'?{type,days:data.getAll('day').map(Number)}:{type}}
 function readCycleRules(data){return {points:Number(data.get('cyclePoints')),completionThreshold:Number(data.get('completionThreshold')),weeklyBonusPoints:data.get('weeklyBonusEnabled')?Number(data.get('weeklyBonusPoints')):0}}
 function updateStartPreview(){
@@ -533,13 +533,13 @@ function updateStartPreview(){
  const validRules=['cyclePoints','completionThreshold','weeklyBonusPoints'].every(name=>form.elements[name].validity.valid);
  const bonus=rules.weeklyBonusPoints?` · 周奖 ${rules.weeklyBonusPoints} 分`:'';
  form.querySelector('[data-rules]').textContent=validRules
-  ?`每次 ${rules.points} 分 · 达标率 ${rules.completionThreshold}%${bonus}`:'请检查积分和达标比例';
+  ?`每次 ${rules.points} 分 · 本期达标 ${rules.completionThreshold}%${bonus}`:'请检查积分和达标比例';
  form.querySelector('[data-note]').textContent=data.get('note').trim()?'已填写':'选填';
  if(!frequencyValid(frequency)){preview.textContent='请至少选择一个执行日。';return}
  if(!dateValid(startDate)||startDate<form.elements.startDate.min||!dateValid(endDate)||endDate<form.elements.endDate.min||daysBetween(endDate,startDate)>3660){preview.textContent='请检查起止日期，周期最长 10 年。';return}
  if(!validRules){preview.textContent='请检查积分与达标规则。';return}
  const plan={startDate,endDate,frequency,...rules},total=expected(plan);
- preview.textContent=total?`${fmt(startDate)} – ${fmt(endDate)}，共 ${total} 次，完成 ${requiredCheckins(plan)} 次达标。`:'这段时间没有执行日，请调整日期或频率。';
+ preview.textContent=total?`${fmt(startDate)} – ${fmt(endDate)}，本期计划 ${total} 次，至少完成 ${requiredCheckins(plan)} 次达标。`:'这段时间没有执行日，请调整日期或频率。';
 }
 function startForm(id){
  const t=id?state.templates.find(t=>t.id===id):null;
@@ -559,7 +559,7 @@ function startForm(id){
  </details>
  <details class="extra"><summary>积分与达标规则<span class="sub" data-rules></span></summary>
  ${t?'':choiceField('difficulty','难度',Object.entries(difficulty),'medium','segmented')}
- <div class="field-row"><div><label for="cycle-points">单次积分</label><input id="cycle-points" name="cyclePoints" type="number" min="1" max="1000" step="1" required value="${points}"></div><div><label for="completion-threshold">达标比例（%）</label><input id="completion-threshold" name="completionThreshold" type="number" min="1" max="100" step="1" required value="${last?.completionThreshold??90}"></div></div>
+ <div class="field-row"><div><label for="cycle-points">单次积分</label><input id="cycle-points" name="cyclePoints" type="number" min="1" max="1000" step="1" required value="${points}"></div><div><label for="completion-threshold">本期达标比例（%）</label><input id="completion-threshold" name="completionThreshold" type="number" min="1" max="100" step="1" required value="${last?.completionThreshold??90}"></div></div>
  ${t&&points!==t.points?`<button type="button" class="text-btn" data-action="use-default" data-id="${id}">改用默认积分 · ${t.points} 分</button>`:''}
  <label class="cycle-bonus-toggle"><span>每周达标奖励</span><input id="weekly-bonus-enabled" name="weeklyBonusEnabled" type="checkbox" role="switch" ${bonus?'checked':''}></label>
  <div id="weekly-bonus-fields" ${bonus?'':'hidden'}><label for="weekly-bonus-points">每周额外积分</label><input id="weekly-bonus-points" name="weeklyBonusPoints" type="number" min="1" max="1000000" step="1" required ${bonus?'':'disabled'} value="${bonus||points}"></div></details>
@@ -586,12 +586,12 @@ function periodAction(c,activity){
   const archived=state.templates.find(t=>t.id===c.templateId)?.archived;
   const action=active?`<button class="text-btn" data-action="detail" data-id="${active.id}">查看本期${icon('chevron-right')}</button>`:
    archived?'':`<button class="btn detail-cta" data-action="start-again" data-id="${c.templateId}">${icon('plus')}开始新一期</button>`;
-  return payoff('本期所得',cyclePoints(state,c))+action;
+  return payoff('本期已获',cyclePoints(state,c))+action;
  }
- if(activity.kind==='expired')return `${payoff('本期所得',cyclePoints(state,c))}<button class="btn detail-cta" data-action="finish-completed" data-id="${c.id}">${icon('check')}结束并归档</button>`;
+ if(activity.kind==='expired')return `${payoff('本期已获',cyclePoints(state,c))}<button class="btn detail-cta" data-action="finish-completed" data-id="${c.id}">${icon('check')}结束并归档</button>`;
  if(activity.done)return `<span class="detail-done">${icon('check')}今日已打卡</span><button class="text-btn" data-action="record-undo" data-id="${c.id}">撤销</button>`;
  if(!activity.due)return `<span class="sub">${activity.status}</span>${payoff('每次',c.snapshot.points)}`;
- return `${payoff('本次奖励',checkInReward(state,c).total)}<button class="btn detail-cta" data-action="record-check" data-id="${c.id}">${icon('check')}${activity.kind==='met'?'继续打卡':'今日打卡'}</button>`;
+ return `${payoff('本次可获',checkInReward(state,c).total)}<button class="btn detail-cta" data-action="record-check" data-id="${c.id}">${icon('check')}${activity.kind==='met'?'继续打卡':'今日打卡'}</button>`;
 }
 function periodManagement(c){
  if(c.status!=='active')return '';
@@ -617,7 +617,7 @@ function backfillCalendar(c,open){
   return `<button class="backfill-day ${hit?'hit':''}" data-action="backfill" data-id="${c.id}/${date}" ${available?'':'disabled'} aria-label="${fmt(date)}，${status}"><span>周${['一','二','三','四','五','六','日'][i]}</span><strong>${+date.slice(5,7)}.${+date.slice(-2)}</strong><small>${hit?'已完成':available?label:date===now?'今天':'—'}</small></button>`;
  }).join('');
  if(!days.some(day=>day.available))return '';
- const note=achieved?'已达标，可补记额外次数。补卡后无法撤销。':'只补记已完成的日期，补卡后无法撤销。';
+ const note=achieved?'本周已达标，可补记额外次数。补卡不能撤销。':'只补记已完成的日期，补卡后无法撤销。';
  return `<details class="backfill-section sheet-fold" ${open?'open':''}><summary>本周补卡</summary><p>${note}</p><div class="backfill-week">${buttons}</div></details>`;
 }
 
@@ -634,8 +634,8 @@ function confirmArchive(id,early=false){
   summary=remove?'这一期还没有打卡，结束后将直接删除，不留下历史记录。习惯会保留。':'已有打卡和积分保留。这一期记为「提前结束」，不计入达标周期。';
  }else{
   const result=cycleOutcome(state,c),progress=cyclePlanProgress(c);
-  summary=`本期计划完成 ${progress.counted} / ${progress.planned} 次，完成率 ${progress.rate}%。${progress.extra?`另有 ${progress.extra} 次额外打卡。`:''}${thresholdText(c)}</p>
-   <p>归档结果：${result==='completed'?'已完成':'未达标'}。已得积分保留。`;
+  summary=`本期进度 ${progress.counted} / ${progress.planned} 次（${progress.rate}%）。${progress.extra?`另有 ${progress.extra} 次额外打卡。`:''}${thresholdText(c)}。</p>
+   <p>归档结果：${result==='completed'?'已达标':'未达标'}。已获积分保留。`;
  }
  modal(early?'提前结束这一期？':'结束并归档这一期？',`<p>${summary}</p>${notice}
   <div class="modal-actions"><button class="btn secondary" data-action="close">取消</button>
@@ -652,14 +652,14 @@ function periodProgress(c,activity,{counted,planned,rate}){
  if(!planned)return '<span class="sub">本期无计划执行日</span>';
  const elapsed=c.status==='active'?expected(c,today()):0;
  const showPace=elapsed>0&&elapsed<planned;
- const label=showPace?(c.frequency.type==='weekly'?'截至本周':'截至今天'):'整期进度';
+ const label=showPace?(c.frequency.type==='weekly'?'本期进度 · 截至本周':'本期进度 · 截至今天'):'本期总进度';
  const target=showPace?elapsed:planned;
  const note=showPace?(counted===target?'跟上计划':activity.kind==='rest'?'今天休息':''):`${rate}%`;
  return `<span class="sub">${label}</span>
   <div class="row period-amount"><span><strong>${counted} / ${target}</strong> 次</span>${note?`<b>${note}</b>`:''}</div>
-  <div class="progress" role="progressbar" aria-label="${label}" aria-valuenow="${counted}" aria-valuemin="0" aria-valuemax="${target}" aria-valuetext="已完成 ${counted} 次，共 ${target} 次"><i style="width:${counted*100/target}%"></i></div>
-  ${showPace?`<div class="row full-period"><span>整期进度</span><span>${counted} / ${planned} 次 · ${rate}%</span></div>`:''}
- ${c.completionThreshold!==null&&c.status==='active'?`<div class="row full-period"><span>达标线 ${requiredCheckins(c)} 次</span>${threshold(c,counted)}</div>`:''}`;
+  <div class="progress" role="progressbar" aria-label="${label}" aria-valuenow="${counted}" aria-valuemin="0" aria-valuemax="${target}" aria-valuetext="计入进度 ${counted} 次，计划 ${target} 次"><i style="width:${counted*100/target}%"></i></div>
+  ${showPace?`<div class="row full-period"><span>本期总进度</span><span>${counted} / ${planned} 次 · ${rate}%</span></div>`:''}
+ ${c.completionThreshold!==null&&c.status==='active'?`<div class="row full-period"><span>本期达标线 ${requiredCheckins(c)} 次</span>${threshold(c,counted)}</div>`:''}`;
 }
 function detail(id,calendarWeek=null){
  const c=state.cycles.find(c=>c.id===id);
@@ -744,8 +744,8 @@ function confirmRedemption(id){
  const r=state.rewards.find(r=>r.id===id);
  if(!rewardAvailable(state,r))throw new Error('这个奖励已不可兑换。');
  const once=isOneTimeReward(r);
- const note=once?'一次性奖励，兑换后仅保留记录':'可重复兑换';
- confirm(`兑换「${r.name}」？`,`扣除 ${r.cost.toLocaleString()} 分，剩余 ${(balance(state)-r.cost).toLocaleString()} 分。<span class="reward-note">${icon(once?'once':'repeat')}${note}</span>`,'confirm-redeem',id,'确认兑换');
+ const note=once?'仅可兑换一次，兑换后移入兑换记录':'可重复兑换';
+ confirm(`兑换「${r.name}」？`,`扣除 ${r.cost.toLocaleString()} 分，兑换后余额 ${(balance(state)-r.cost).toLocaleString()} 分。<span class="reward-note">${icon(once?'once':'repeat')}${note}</span>`,'confirm-redeem',id,'确认兑换');
 }
 function redeemConfirmed(id){
  // Consume the confirmation even if another tab changed the price or balance.
@@ -768,7 +768,7 @@ function confirmUndo(id){
  const c=state.cycles.find(c=>c.id===id);
  const cost=undoCheckInCost(state,c),available=balance(state);
  const bonus=cost-c.snapshot.points;
- const impact=`「${esc(c.snapshot.name)}」将扣回 ${cost} 分${bonus?`（含周达标奖励 ${bonus} 分）`:''}。`;
+ const impact=`移除「${esc(c.snapshot.name)}」今天的打卡，扣回 ${cost} 分${bonus?`（含周达标奖励 ${bonus} 分）`:''}。`;
  const remaining=available<cost?`当前余额 ${available} 分，还差 ${cost-available} 分才能撤销。`:`撤销后剩余 ${available-cost} 分。`;
  rememberRecord('record-undo',id);
  confirm('撤销今天的打卡？',impact+remaining,'confirm-undo',id,'撤销打卡',available<cost);

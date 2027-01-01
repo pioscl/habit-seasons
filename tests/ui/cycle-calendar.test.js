@@ -114,7 +114,7 @@ test('cycle details show four aligned weeks, earned history highlighting and the
 
   openDetails();
   assert.match(document.querySelector('.full-period').textContent,/3 \/ 6 次 · 50%/);
-  assert.equal(document.querySelector('[aria-label="截至本周"]').getAttribute('aria-valuenow'),'3');
+  assert.equal(document.querySelector('[aria-label="本期进度 · 截至本周"]').getAttribute('aria-valuenow'),'3');
   assert.match(document.querySelector('.record-context').textContent,/实际打卡 4 次（含额外 1 次）/);
   assert.equal(document.querySelector('.cycle-calendar-day[title="2026-11-27 · 已打卡"]').classList.contains('hit'),true);
   document.querySelector('[data-action="record-undo"]').click();
@@ -140,7 +140,7 @@ test('cycle details show four aligned weeks, earned history highlighting and the
   assert.equal(wallet(),'70');
   assert.match(document.querySelector('.cycle-calendar-week.is-current .cycle-calendar-week-label').textContent,/3 \/ 3 · 额外 2 次/);
   assert.match(document.querySelector('.full-period').textContent,/3 \/ 6 次 · 50%/);
-  assert.equal(document.querySelector('[aria-label="截至本周"]').getAttribute('aria-valuenow'),'3');
+  assert.equal(document.querySelector('[aria-label="本期进度 · 截至本周"]').getAttribute('aria-valuenow'),'3');
   const after=validate(JSON.parse(localStorage.getItem(LOCAL_DATA_KEY)));
   assert.equal(after.checkins.length,5);
  });
