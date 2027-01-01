@@ -1,3 +1,4 @@
+import {moveProgress} from './motion.js';
 import {filters,revealRow} from './list-controls.js';
 import {dateField} from './date-picker.js';
 import {today,daysBetween} from './model.js';
@@ -24,7 +25,7 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
    const fill=Math.max(0,Math.min(1,(current-start)/(end-start)));
    return `<span class="goal-segment" aria-hidden="true" style="width:${(end-start)*100/total}%"><i style="width:${fill*100}%"></i></span>`;
   }).join('');
-  return `<div class="progress goal-progress" role="progressbar" aria-label="${esc(goal.title)}完成进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${goalPercent(goal)}" aria-valuetext="${number(goalProgress(goal))} / ${number(goal.targetValue)} ${esc(goal.unit)}">${segments}</div>`;
+  return `<div class="progress goal-progress" data-goal-id="${goal.id}" role="progressbar" aria-label="${esc(goal.title)}完成进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${goalPercent(goal)}" aria-valuetext="${number(goalProgress(goal))} / ${number(goal.targetValue)} ${esc(goal.unit)}">${segments}</div>`;
  }
  function progressAmount(goal){
   return `<div class="goal-amount"><div class="goal-quantity"><strong>${number(goalProgress(goal))}</strong><span>/ ${number(goal.targetValue)} ${esc(goal.unit)}</span></div><b>${number(goalPercent(goal))}%</b></div>`;
@@ -306,7 +307,9 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
   'goal-complete':id=>{
    const result=commit(s=>setGoalCompleted(s,id,true),{afterSave:()=>justCompleted.add(id)});
    if(document.querySelector('#dialog').open)close();
-   document.querySelector(`.page-list [data-action="goal-undo"][data-id="${id}"]`)?.focus({preventScroll:true});
+   const control=document.querySelector(`.page-list [data-action="goal-undo"][data-id="${id}"]`);
+   control?.classList.add('just-checked');
+   control?.focus({preventScroll:true});
    toast(resultMessage(result));
   },
   'goal-undo':id=>confirm('撤销完成？',`「${esc(getGoal(id).title)}」将回到清单，扣回 ${getGoal(id).completionPoints} 分。`,'goal-confirm-undo',id,'撤销完成'),
@@ -352,7 +355,9 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
    const hits=after.milestones.filter(m=>milestoneReached(after,m)&&!milestoneReached(before,m));
    const missed=hits.filter(m=>!milestonePaid(after,m)).length;
    const message=hits.length?`达成 ${hits.length} 个里程碑${missed?`（${missed} 个逾期未发奖）`:''}，`:'';
-   reveal(id);toast(message+resultMessage(result));return;
+   reveal(id);
+   moveProgress(id,goalProgress(before)/before.targetValue,goalProgress(after)/after.targetValue);
+   toast(message+resultMessage(result));return;
   }
   let result;
   if(form.id==='goal-deadline-form')result=commit(s=>changeGoalDeadline(s,id,data.get('deadline')||null));

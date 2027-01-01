@@ -1,3 +1,4 @@
+import {foldRows} from './motion.js';
 import {renderIcon} from './icons.js';
 import {FOLD_KEY} from './local-data.js';
 
@@ -20,7 +21,7 @@ export function createFolds(){
   const control=document.getElementById('toggle-'+key);
   if(!control)return;
   control.setAttribute('aria-expanded',String(open));
-  document.getElementById('rows-'+key).hidden=!open;
+  foldRows(document.getElementById('rows-'+key),open,manual);
  }
  function sectionParts(key,label,count,{expanded=false}={}){
   const stored=preferences()[key];

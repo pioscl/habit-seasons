@@ -746,3 +746,37 @@ fieldset legend{margin-top:0}
 .today-saved svg{height:15px;width:15px;stroke-width:2.4}
 @media(hover:hover){.cycle-link:hover,.cycle-link:hover svg{color:var(--accent)}.reward-row>[data-action=redeem]:hover>span,.activity-quick[data-action=activity-today]:hover>span{background:#d9f0e5}}
 @media(prefers-reduced-motion:no-preference){.quick-completed-group summary svg,.section-heading h2 button svg{transition:transform .15s ease}}
+
+.wallet-pill b,.wallet-summary strong{font-variant-numeric:tabular-nums}
+@media (max-width:760px){
+ dialog .modal-head{touch-action:pan-x pinch-zoom;user-select:none;-webkit-user-select:none}
+ dialog.dragging[open]{transform:translateY(var(--pull,0px));transition:none}
+}
+@media (prefers-reduced-motion:no-preference){
+ .check.just-checked>span,.required-complete.just-cleared>svg{animation:tick-settle .24s cubic-bezier(.2,.7,.32,1)}
+ @keyframes tick-settle{from{transform:scale(.84)}60%{transform:scale(1.065)}to{transform:scale(1)}}
+ .mini-progress .new-step{animation:fill-step .2s ease-out;transform-origin:left}
+ @keyframes fill-step{from{transform:scaleX(0)}}
+ .quick-completed-group::details-content{
+  display:grid;grid-template-rows:0fr;overflow:hidden;
+  transition:grid-template-rows .15s ease-out,content-visibility .15s allow-discrete;
+ }
+ .quick-completed-group>.habit-list{min-height:0}
+ .quick-completed-group[open]::details-content{grid-template-rows:1fr;transition-duration:.21s}
+ dialog{
+  --rest:translateY(10px) scale(.985);--duration:.17s;
+  opacity:0;transform:var(--rest);
+  transition:opacity var(--duration) ease,transform var(--duration) ease-in;
+ }
+ dialog[open]{--duration:.28s;transform:translateY(0);opacity:1;transition-timing-function:cubic-bezier(.2,.75,.22,1)}
+ dialog::backdrop{opacity:0;transition:opacity .16s ease}
+ dialog[open]::backdrop{opacity:1;transition-duration:.22s}
+ @supports (transition-behavior:allow-discrete){
+  dialog,dialog::backdrop{transition-property:opacity,transform,display,overlay;transition-behavior:normal,normal,allow-discrete,allow-discrete}
+ }
+ @media (max-width:760px){dialog{--rest:translateY(100%)}}
+ @starting-style{
+  dialog[open]{opacity:0;transform:var(--rest)}
+  dialog[open]::backdrop{opacity:0}
+ }
+}
