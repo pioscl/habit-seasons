@@ -70,12 +70,34 @@ function commit(fn,{replace=false,afterSave}={}){
  return result;
 }
 let toastTimer;
-function toast(msg){
+// A quiet receipt for a meaningful, successfully saved outcome. It uses the
+// existing live region, never takes focus, and is not replayed when rendering.
+function paintStatus(node,msg,receipt){
+ node.classList.toggle('achievement-receipt',!!receipt);
+ node.replaceChildren();
+ if(!receipt){node.textContent=msg;return}
+ const art=document.createElement('span');
+ art.className='receipt-art';art.setAttribute('aria-hidden','true');
+ if(receipt.art){
+  art.innerHTML=icon(receipt.art);
+ }else{
+  const mark=document.createElement('img');
+  mark.src='./icon.svg';mark.alt='';mark.width=28;mark.height=28;
+  art.append(mark);
+ }
+ const copy=document.createElement('span');copy.className='receipt-copy';
+ const title=document.createElement('strong');title.textContent=receipt.title;
+ const detail=document.createElement('span');detail.textContent=msg;
+ copy.append(title);
+ if(msg)copy.append(document.createTextNode(' '),detail);
+ node.append(art,copy);
+}
+function toast(msg,receipt=null){
  const inline=dialog.open&&dialog.querySelector('.dialog-status');
- if(inline){inline.textContent=msg;return}
+ if(inline){paintStatus(inline,msg,receipt);return}
  const t=document.querySelector('#toast');
- t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);
- toastTimer=setTimeout(()=>t.classList.remove('show'),3500);
+ paintStatus(t,msg,receipt);t.classList.add('show');clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>{t.classList.remove('show')},receipt?4200:3500);
 }
 function modal(title,body,{art,caption,tool}={}){
  pendingHabitDeletion=null;backdropPress=null;closeDatePicker();
@@ -751,8 +773,10 @@ function redeemConfirmed(id){
  // Consume the confirmation even if another tab changed the price or balance.
  if(!dialog.open)return;
  close();
- commit(s=>redeem(s,id));
- toast(`兑换成功，剩余 ${balance(state).toLocaleString()} 积分`);
+ const record=commit(s=>redeem(s,id));
+ toast(`扣除 ${record.cost.toLocaleString()} 分 · 余额 ${balance(state).toLocaleString()} 分`,{
+  title:`已兑换「${record.name}」`,art:rewardIconKey(record)
+ });
 }
 function confirm(title,body,action,id,label='确认',disabled=false){
  modal(title,`<p>${body}</p><div class="modal-actions"><button class="btn secondary" data-action="close">取消</button><button class="btn" data-action="${action}" data-id="${id}" ${disabled?'disabled':''}>${label}</button></div>`);
@@ -773,8 +797,27 @@ function confirmUndo(id){
  rememberRecord('record-undo',id);
  confirm('撤销今天的打卡？',impact+remaining,'confirm-undo',id,'撤销打卡',available<cost);
 }
+function allRequiredDone(s){
+ const {required,completedRequired}=dayPlanSummary(s);
+ return required>0&&completedRequired===required;
+}
+function checkinBefore(c,date){
+ return {week:weekProgress(state,c,date),counted:cycleCheckInCounts(state,c).counted,todayDone:allRequiredDone(state)};
+}
+function checkinReceipt(c,before,date,points,allowToday=false){
+ const required=requiredCheckins(c),after=cycleCheckInCounts(state,c).counted;
+ const periodMet=required!==null&&before.counted<required&&after>=required;
+ const weekMet=before.week.target>0&&before.week.done<before.week.target&&weekProgress(state,c,date).done>=before.week.target;
+ const todayMet=allowToday&&!before.todayDone&&allRequiredDone(state);
+ // At most one heading: period achievement outranks a weekly or daily one.
+ if(periodMet)return {title:'本期已达标'};
+ if(weekMet&&(c.frequency.type==='weekly'||points>c.snapshot.points))return {title:'本周已达标'};
+ return todayMet?{title:'今日必做已完成'}:null;
+}
 function markToday(id,fromRecord=false){
- const c=state.cycles.find(c=>c.id===id);
+ const c=state.cycles.find(c=>c.id===id),date=today();
+ if(!c)throw new Error('本期不存在，请重新打开详情。');
+ const before=checkinBefore(c,date);
  const filled=el.querySelectorAll('.mini-progress .filled').length;
  const cleared=el.querySelector('.required-complete');
  const points=commit(s=>checkIn(s,id));
@@ -787,7 +830,8 @@ function markToday(id,fromRecord=false){
   control?.focus({preventScroll:true});
  }
  const bonus=points-c.snapshot.points;
- toast(`${fromRecord?'':c.snapshot.name+' '}已打卡，+${points} 分${bonus?`（含周达标奖励 ${bonus} 分）`:''}`);
+ const receipt=checkinReceipt(c,before,date,points,true);
+ toast(`${fromRecord&&!receipt?'':c.snapshot.name+' '}已打卡，+${points} 分${bonus?`（含周达标奖励 ${bonus} 分）`:''}`,receipt);
 }
 function confirmHabitDeletion(kind,id){
  const impact=habitDeletionImpact(state,kind,id),isTemplate=kind==='template';
@@ -823,7 +867,7 @@ function clearLocalData(){
 function download(content,filename){const url=URL.createObjectURL(new Blob([content],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 let pendingImport=null;
 const goalUI=createGoalUI({folds,getState:()=>state,commit,modal,close,toast,esc,icon,iconPicker:key=>iconPicker(key,'目标图标',GOAL_ICON_GROUPS,GOAL_ICONS),choiceField,head,render,navigate:()=>{page='goals'},confirm});
-const activityUI=createActivityUI({getState:()=>state,commit,modal,close,toast,esc,icon,empty,addAction});
+const activityUI=createActivityUI({getState:()=>state,folds,commit,modal,close,toast,esc,icon,empty,addAction});
 const library=createHabitLibrary({getState:()=>state,folds,head,tabs,addAction,historyRow,modal,close,empty,esc,schedule,fmt,render});
 function resetLists(){
  todayVisit=null;
@@ -863,11 +907,14 @@ const actions={
   rememberRecord('backfill',key);
   confirm('补上这一天？',`${esc(c.snapshot.name)} · ${fmt(date)}，确认后获得 ${reward.total} 分${reward.bonus?`（含周奖励 ${reward.bonus}）`:''}。补卡后无法撤销。`,'confirm-backfill',key,'确认补卡')},
  'confirm-backfill':key=>{
-  const [id,date]=key.split('/');
+  const [id,date]=key.split('/'),c=state.cycles.find(c=>c.id===id);
+  if(!c)throw new Error('本期不存在，请重新打开详情。');
+  const before=checkinBefore(c,date);
   const points=commit(s=>backfillCheckIn(s,id,date));
   if(cycleCalendarView?.cycleId===id)detail(id,cycleCalendarView.endWeek);
   else close();
-  toast(`已补记 ${shortDate(date)}（${dayName(date)}），+${points} 分`);
+  const receipt=checkinReceipt(c,before,date,points);
+  toast(`已补记 ${shortDate(date)}（${dayName(date)}），+${points} 分`,receipt);
  },
  undo:confirmUndo,
  'confirm-undo':id=>{
@@ -897,7 +944,15 @@ const actions={
  'finish-ended':id=>confirmArchive(id,true),
  'finish-completed':confirmArchive,
  'confirm-ended':id=>{const result=commit(s=>finishCycle(s,id,'ended'));if(result==='deleted')close();else detail(id);toast(result==='deleted'?'未执行的这一期已删除，习惯仍保留':'已归档，可在「习惯」的「往期」中查看')},
- 'confirm-completed':id=>{const result=commit(s=>finishCycle(s,id,'completed'));detail(id);toast(result==='completed'?'这一期已完成，可在「习惯」的「往期」中查看':'这一期未达标，记录和积分已保留')},
+ 'confirm-completed':id=>{
+  const result=commit(s=>finishCycle(s,id,'completed'));
+  detail(id);
+  if(result==='completed'){
+   const c=state.cycles.find(c=>c.id===id),{counted,planned}=cyclePlanProgress(c);
+   if(counted)toast(`本期进度 ${counted} / ${planned} 次 · 已获 ${cyclePoints(state,c)} 分`,{title:'本期达标 · 已归档'});
+   else toast('这一期已归档，可在「习惯」的「往期」中查看');
+  }else toast('这一期未达标，记录和积分已保留');
+ },
  redeem:confirmRedemption,'confirm-redeem':redeemConfirmed,
  export:()=>{if(storageError){download(lastRaw||localStorage.getItem(KEY)||'{}',`一期-原始数据-${today()}.json`);return}const copy=structuredClone(state);copy.lastExportAt=new Date().toISOString();download(JSON.stringify(copy,null,2),`一期-备份-${today()}.json`);commit(s=>{s.lastExportAt=copy.lastExportAt});toast('已导出，请妥善保存备份文件')},
  import:()=>document.querySelector('#import-file').click(),
