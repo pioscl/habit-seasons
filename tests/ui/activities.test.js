@@ -69,7 +69,7 @@ test('last occurrence in the records page',async t=>{
   assert.equal(get('.activity-since').textContent,'15 天前');
   action('activity-change-date');moveDate('2026-12-03');
   assert.ok(get('[form="activity-date-form"][type="submit"]').disabled);
-  assert.match(get('#form-error').textContent,/已经记过/);
+  assert.match(get('#form-error').textContent,/当天已有记录/);
   moveDate('2026-12-23');
   assert.equal(get('[form="activity-date-form"][type="submit"]').disabled,false);
   submit();

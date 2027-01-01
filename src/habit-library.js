@@ -38,7 +38,7 @@ export function createHabitLibrary({getState,folds,head,tabs,addAction,historyRo
   let action=t.archived?['restore-template',t.id,'恢复']:['start',t.id,cycles.length?'开始新一期':'开始第一期'];
   if(current){
    const when=group==='expired'?fmt(current.endDate)+' 到期':group==='future'?fmt(current.startDate)+' 开始':schedule(current);
-   info=`第 ${cycles.indexOf(current)+1} 期 · ${when}${t.archived?' · 已停用续期':''}`;
+   info=`第 ${cycles.indexOf(current)+1} 期 · ${when}${t.archived?' · 已停用，不再续期':''}`;
    if(qualified)info+=` · 达标 ${completed} 期`;
    action=['detail',current.id,group==='expired'?'去归档':group==='future'?'查看计划':'本期'];
   }

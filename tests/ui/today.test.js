@@ -35,11 +35,11 @@ test('today list and quick actions',async t=>{
   get('#name').value='晚饭后散步';
   assert.equal(document.querySelectorAll('#start-form details[open]').length,0);
   assert.match(get('[data-period]').textContent,/今天起，4 个月/);
-  assert.match(get('[data-rules]').textContent,/每次 10 分 · 达标率 90%/);
+  assert.match(get('[data-rules]').textContent,/每次 10 分 · 本期达标 90%/);
   assert.equal(get('.start-submit button').textContent,'创建并开始');
   click('.period-settings summary');
   click('[name="duration"][value="1"]');
-  assert.match(get('#cycle-plan-preview').textContent,/共 31 次，完成 28 次达标/);
+  assert.match(get('#cycle-plan-preview').textContent,/本期计划 31 次，至少完成 28 次达标/);
   click('[name="frequency"][value="weekly"]');
   click('[name="times"][value="2"]');
   click('#start-form details:last-of-type summary');

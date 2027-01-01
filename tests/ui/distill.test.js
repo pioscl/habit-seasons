@@ -21,7 +21,7 @@ test('progress stepper previews totals without changing data until save',async t
  assert.match(get('#progress-preview').textContent,/2 \/ 3 本 · 达成里程碑/);
  plus.click();
  assert.ok(plus.disabled);
- assert.match(get('#progress-preview').textContent,/自动完成/);
+ assert.match(get('#progress-preview').textContent,/完成目标 · 预计 \+15 分/);
  minus.click();
  assert.equal(localStorage.getItem(LOCAL_DATA_KEY),raw);
  get('#goal-progress-form').requestSubmit();
@@ -47,4 +47,22 @@ test('less than one remaining leaves the field empty and accepts exact decimals'
  assert.match(get('#progress-preview').textContent,/1 \/ 1 公里/);
  get('#goal-progress-form').requestSubmit();
  assert.equal(JSON.parse(localStorage.getItem(LOCAL_DATA_KEY)).goals[0].status,'completed');
+});
+test('overdue goal completion pays the completion reward but not an expired milestone', async t=>{
+ const {document}=setupDOM(t),s=initialState();
+ const g=createGoal(s,{title:'读书',unit:'本',targetValue:3,deadline:'2020-01-02',completionPoints:10,milestones:[{value:2,points:5,deadline:'2020-01-01'}]});
+ addGoalProgress(s,g.id,1);
+ localStorage.setItem(LOCAL_DATA_KEY,JSON.stringify(s));
+ await import('../../src/app.js?clarify-deadline');
+ const get=q=>document.querySelector(q);
+ get('.nav [data-page=goals]').click();
+ get('.goal-add-progress').click();
+ assert.match(get('#progress-preview').textContent,/2 \/ 3 本 · 达成里程碑（1 个逾期无奖励）/);
+ assert.doesNotMatch(get('#progress-preview').textContent,/预计/);
+ get('[data-step="1"]').click();
+ assert.match(get('#progress-preview').textContent,/完成目标 · 预计 \+10 分/);
+ get('#goal-progress-form').requestSubmit();
+ const goal=JSON.parse(localStorage.getItem(LOCAL_DATA_KEY)).goals.find(x=>x.id===g.id);
+ assert.equal(goal.status,'completed');
+ assert.equal(goal.history.filter(e=>e.type==='rewards').at(-1).delta,10);
 });

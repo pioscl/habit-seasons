@@ -101,7 +101,7 @@ test('reward redemption modes',async t=>{
   save('购物卡',40);
   assert.equal(state().rewards[0].oneTime,false);
   price(40,'可重复兑换');
-  act('redeem');assert.match(get('#dialog').textContent,/可重复兑换/);
+  act('redeem');assert.match(get('#dialog').textContent,/可重复兑换/);assert.match(get('#dialog').textContent,/兑换后余额 60 分/);
   assert.equal(get('.reward-note svg').outerHTML,art);act('close');
   assert.equal(balance(state()),100);
   act('redeem');
@@ -157,7 +157,7 @@ test('reward redemption modes',async t=>{
   assert.equal(state().rewards[0].oneTime,true);
   price(50,'仅限一次');
   edit();assert.equal(mode(),'once');act('close');
-  act('redeem');assert.match(get('#dialog').textContent,/一次性奖励/);
+  act('redeem');assert.match(get('#dialog').textContent,/仅可兑换一次，兑换后移入兑换记录/);
   assert.equal(get('.reward-note svg').outerHTML,art);act('confirm-redeem');
   assert.equal(document.querySelector('main .habit-row'),null);
   act('reward-history');assert.match(get('.habit-row').textContent,/耳机/);
