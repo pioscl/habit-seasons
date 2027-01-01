@@ -88,6 +88,8 @@ function validateActivities(items,now){
  for(const item of items){
   ensure(nameValid(item.name)&&item.name===item.name.trim()&&!names.has(item.name),'事项名称无效或重复。');
   names.add(item.name);
+  // Legacy v4 activity records without a flag remain active.
+  ensure(!Object.hasOwn(item,'archived')||typeof item.archived==='boolean','事项归档状态无效。');
   ensure(activityIconValid(item.icon)&&Array.isArray(item.dates)&&item.dates.length<=100000,'事项图标或记录无效。');
   for(const [i,date] of item.dates.entries()){
    ensure(dateValid(date)&&date<=now&&(!i||date<item.dates[i-1]),'事项日期无效，请按日期从新到旧排列且不要重复。');
@@ -103,7 +105,8 @@ function activityFields(s,name,icon,id){
  ensure(nameValid(name),'请填写不超过 60 字的事项名称。');
  ensure(activityIconValid(icon),'请选择有效的事项图标。');
  const trimmed=name.trim();
- ensure(!s.activities.some(item=>item.id!==id&&item.name===trimmed),'已有同名事项，请在原事项中记录。');
+ const duplicate=s.activities.find(item=>item.id!==id&&item.name===trimmed);
+ ensure(!duplicate,duplicate?.archived?'已有同名的归档事项，请先恢复。':'已有同名事项，请在原事项中记录。');
  return {name:trimmed,icon};
 }
 function checkActivityDate(date){
@@ -112,15 +115,26 @@ function checkActivityDate(date){
 export function createActivity(s,name,date=today(),icon='home'){
  const fields=activityFields(s,name,icon);
  checkActivityDate(date);
- const item={id:uid(),...fields,dates:[date]};
+ const item={id:uid(),...fields,dates:[date],archived:false};
  s.activities.push(item);
  return item;
 }
+export function archiveActivity(s,id,archived=true){
+ const item=activityById(s,id);
+ ensure(typeof archived==='boolean','事项归档状态无效。');
+ item.archived=archived;
+ return item;
+}
+function activeActivity(s,id){
+ const item=activityById(s,id);
+ ensure(!item.archived,'事项已归档，请先恢复。');
+ return item;
+}
 export function editActivity(s,id,name,icon){
- Object.assign(activityById(s,id),activityFields(s,name,icon,id));
+ Object.assign(activeActivity(s,id),activityFields(s,name,icon,id));
 }
 export function saveActivityDate(s,id,date=today(),previous=null){
- const item=activityById(s,id);
+ const item=activeActivity(s,id);
  checkActivityDate(date);
  ensure(previous===null||item.dates.includes(previous),'原记录已不存在。');
  if(date===previous)return;
@@ -131,7 +145,7 @@ export function saveActivityDate(s,id,date=today(),previous=null){
  item.dates=dates;
 }
 export function removeActivityDate(s,id,date){
- const {dates}=activityById(s,id);
+ const {dates}=activeActivity(s,id);
  const index=dates.indexOf(date);
  ensure(index!==-1,'这条记录已不存在。');
  dates.splice(index,1);

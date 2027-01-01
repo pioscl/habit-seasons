@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {setupDOM} from './dom.js';
+import {LOCAL_DATA_KEY} from '../../src/local-data.js';
+import {initialState,parseDate,startCycle,saveReward,balance,validate} from '../../src/model.js';
+import {createGoal,addGoalProgress} from '../../src/goal-model.js';
+
+test('earned feedback is truthful, quiet for routine actions, and does not replay',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:parseDate('2026-12-31')});
+ const {document,window}=setupDOM(t);
+ const s=initialState();
+ const makeHabit=(id,name,frequency,rules)=>{
+  s.templates.push({id,name,icon:'book',difficulty:'medium',points:10,archived:false});
+  return startCycle(s,id,'2026-12-31','2027-01-30',frequency,rules);
+ };
+ const a=makeHabit('a','阅读',{type:'daily'}),b=makeHabit('b','散步',{type:'daily'});
+ const weekly=makeHabit('weekly','游泳',{type:'weekly',times:1},{weeklyBonusPoints:5});
+ const g=createGoal(s,{title:'读完 4 本书',targetValue:4,unit:'本',completionPoints:10,milestones:[{value:2,points:5},{value:3,points:3,deadline:'2026-12-30'}]});
+ addGoalProgress(s,g.id,1);
+ const once=createGoal(s,{mode:'once',title:'预约洗牙',completionPoints:10});
+ const r=saveReward(s,{name:'一杯拿铁',cost:10,icon:'coffee',oneTime:false});
+ localStorage.setItem(LOCAL_DATA_KEY,JSON.stringify(validate(s)));
+ await import('../../src/app.js?earned-feedback');
+ const get=q=>{const node=document.querySelector(q);assert.ok(node,q);return node};
+ const act=(name,id)=>get('[data-action="'+name+'"]'+(id?'[data-id="'+id+'"]':'')).click();
+ const page=p=>get('.nav [data-page="'+p+'"]').click();
+ const text=()=>get('#toast').textContent;
+ const receipt=()=>get('#toast').classList.contains('achievement-receipt');
+ const read=()=>validate(JSON.parse(localStorage.getItem(LOCAL_DATA_KEY)));
+
+ act('check',a.id);
+ assert.equal(receipt(),false);
+ assert.match(text(),/阅读.*已打卡/);
+ act('check',b.id);
+ assert.equal(receipt(),true);
+ assert.match(text(),/今日必做已完成.*散步.*\+10 分/s);
+ assert.equal(get('[data-action="undo"][data-id="'+b.id+'"]').getAttribute('aria-checked'),'true');
+ assert.ok(get('.receipt-art img'));
+ act('check',weekly.id);
+ assert.match(text(),/本周已达标.*\+15 分.*周达标奖励 5 分/s);
+ assert.equal(balance(read()),35);
+ act('undo',weekly.id);act('confirm-undo');
+ assert.equal(receipt(),false);
+ assert.match(text(),/已撤销今日打卡/);
+ assert.equal(document.querySelector('#toast .receipt-art'),null);
+
+ page('goals');act('goal-progress',g.id);
+ get('#goal-progress-form').requestSubmit();
+ let status=get('.dialog-status');
+ assert.ok(status.classList.contains('achievement-receipt'));
+ assert.match(status.textContent,/达成 1 个里程碑.*2 本.*\+5 分/s);
+ assert.equal(status.getAttribute('role'),'status');
+ act('close');act('goal-detail',g.id);
+ assert.equal(get('.dialog-status').textContent,'');
+ act('goal-progress',g.id);get('#goal-progress-form').requestSubmit();
+ status=get('.dialog-status');
+ assert.equal(status.classList.contains('achievement-receipt'),false);
+ assert.match(status.textContent,/逾期未发奖/);
+ act('goal-progress',g.id);get('#goal-progress-form').requestSubmit();
+ assert.match(get('.dialog-status').textContent,/目标已完成.*\+10 分/s);
+ act('close');act('goal-tab','current');
+ const fold=document.querySelector('#toggle-checklist');if(fold?.getAttribute('aria-expanded')==='false')fold.click();
+ act('goal-complete',once.id);
+ assert.match(text(),/清单事项已完成.*预约洗牙.*\+10 分/s);
+
+ page('gift');act('redeem',r.id);
+ const before=balance(read());
+ act('confirm-redeem',r.id);
+ assert.equal(receipt(),true);
+ assert.match(text(),/已兑换「一杯拿铁」.*扣除 10 分.*余额 /s);
+ assert.ok(get('#toast .receipt-art svg'));
+ assert.equal(balance(read()),before-10);
+ // Failed saves remain ordinary, with no receipt.
+ const failing=t.mock.method(window.Storage.prototype,'setItem',()=>{throw new Error('quota')});
+ act('redeem',r.id);act('confirm-redeem',r.id);
+ failing.mock.restore();
+ assert.equal(receipt(),false);
+ assert.match(text(),/保存失败/);
+ assert.equal(balance(read()),before-10);
+});

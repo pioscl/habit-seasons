@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {populatedState} from './fixtures.js';
 import {
  initialState,validate,upgrade,balance,checkIn,startCycle,today,shiftDate,parseDate,
- createActivity,editActivity,saveActivityDate,removeActivityDate,deleteActivity
+ createActivity,editActivity,saveActivityDate,removeActivityDate,deleteActivity,archiveActivity
 } from '../src/model.js';
 
 test('activity history follows calendar dates, independent of habit frequency and wallet',t=>{
@@ -68,4 +68,32 @@ test('pre-feature v4 backup is upgraded without changing the input, bad activity
    .map(invalid=>[{...item,...invalid}])]){
   assert.throws(()=>upgrade({...upgraded,activities}));
  }
+});
+
+
+test('archive and restore retain the entire history and reserve the name',()=>{
+ const s=initialState(),item=createActivity(s,'旧房电费',shiftDate(today(),-20),'powerBill');
+ saveActivityDate(s,item.id,shiftDate(today(),-3));
+ const dates=[...item.dates],points=balance(s);
+ delete item.archived; // legacy v4 data
+ assert.doesNotThrow(()=>validate(s));
+ archiveActivity(s,item.id);
+ assert.equal(item.archived,true);
+ assert.deepEqual(item.dates,dates);
+ assert.deepEqual(upgrade(JSON.parse(JSON.stringify(s))),s);
+ for(const action of [
+  ()=>createActivity(s,item.name),()=>saveActivityDate(s,item.id),
+  ()=>saveActivityDate(s,item.id,shiftDate(today(),-2),dates[0]),
+  ()=>editActivity(s,item.id,'新名称','home'),()=>removeActivityDate(s,item.id,dates[1]),
+  ()=>archiveActivity(s,item.id,'false')
+ ])assert.throws(action);
+ assert.deepEqual(item.dates,dates);
+ assert.throws(()=>upgrade({...s,activities:[{...item,archived:null}]}));
+ archiveActivity(s,item.id,false);
+ saveActivityDate(s,item.id);
+ assert.deepEqual(item.dates,[today(),...dates]);
+ assert.equal(balance(s),points);
+ archiveActivity(s,item.id);
+ deleteActivity(s,item.id);
+ assert.equal(s.activities.length,0);
 });

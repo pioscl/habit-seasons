@@ -186,12 +186,15 @@ details[open]>summary svg{transform:rotate(90deg)}
 .section-tabs button.selected:after{left:0;right:0}
 
 /* Last occurrences use the same rows as habits, with a separate action for today. */
-.activity-list li,.activity-log button{display:flex;align-items:center;justify-content:space-between}
+.activity-list li,.activity-log button,.archived-log-row{display:flex;align-items:center;justify-content:space-between}
 .activity-list li{gap:clamp(14px,5vw,36px);min-height:80px}
 .activity-list li+li,.activity-log li+li{border-top:1px solid var(--line)}
 .activity-list .row-open{padding-block:15px}
 .activity-list .copy small{font-size:14px}
 .activity-since{font-weight:400}
+.activity-list+.list-section,.activity-empty-current+.list-section{border-top:1px solid var(--line)}
+.activity-empty-current{padding:18px 0;color:var(--muted);font-size:14px}
+.archived-activity-list .habit-icon{opacity:.75}
 .activity-quick{flex:none;font-weight:550;color:var(--accent);font-size:14px;min-width:56px;text-align:right}
 .activity-quick[data-action=activity-undo]{color:var(--muted);font-weight:500}
 .activity-log{border-top:1px solid var(--line);margin-top:16px}
@@ -204,7 +207,7 @@ details[open]>summary svg{transform:rotate(90deg)}
 .activity-art .icon-picker{margin-top:8px}
 .activity-art .icon-picker span{min-height:68px;gap:4px}
 .activity-art .icon-picker svg{height:27px;width:27px}
-.activity-log button{gap:10px;width:100%;text-align:left;font-size:15px;min-height:52px}
+.activity-log button,.archived-log-row{gap:10px;width:100%;text-align:left;font-size:15px;min-height:52px}
 .activity-log small{margin-left:auto;font-size:14px;white-space:nowrap}
 .activity-log svg{width:17px;color:var(--muted)}
 @media(hover:hover){
@@ -214,7 +217,7 @@ details[open]>summary svg{transform:rotate(90deg)}
 @media(max-width:370px){
  .activity-list li{gap:11px}
  .activity-list .copy small{font-size:13px}
- .activity-log button{font-size:14px;gap:6px}
+ .activity-log button,.archived-log-row{font-size:14px;gap:6px}
 }
 .metrics{display:flex;gap:10%;margin:24px 0}
 .metrics strong{display:block;font-size:26px;letter-spacing:-.04em;line-height:1.4}
@@ -780,3 +783,19 @@ fieldset legend{margin-top:0}
   dialog[open]::backdrop{opacity:0}
  }
 }
+
+/* A small receipt, used only for earned moments and confirmed redemptions.
+   Normal saves/errors retain their existing plain status treatment. */
+#toast.achievement-receipt,.dialog-status.achievement-receipt:not(:empty){
+ display:flex;align-items:center;gap:12px;
+ padding:12px 15px;background:#f0f8f2;color:var(--ink);
+ border:1px solid #cee5d5;border-radius:13px;line-height:1.45;
+}
+#toast.achievement-receipt{box-shadow:0 5px 22px #183c2724;max-width:min(92vw,400px)}
+.achievement-receipt .receipt-art{
+ width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:50%;background:white;
+}
+.achievement-receipt .receipt-art img,.achievement-receipt .receipt-art svg{width:28px;height:28px}
+.achievement-receipt .receipt-copy{min-width:0;display:block;overflow-wrap:anywhere}
+.achievement-receipt .receipt-copy strong{display:block;font-size:14px;font-weight:650;color:var(--accent)}
+.achievement-receipt .receipt-copy>span{display:block;font-size:13px;font-weight:450;color:var(--muted);margin-top:2px}

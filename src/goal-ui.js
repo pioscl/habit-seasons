@@ -355,7 +355,8 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
    const control=document.querySelector(`.page-list [data-action="goal-undo"][data-id="${id}"]`);
    control?.classList.add('just-checked');
    control?.focus({preventScroll:true});
-   toast(resultMessage(result));
+   const goal=getGoal(id);
+   toast(goal.title+(result.pointsDelta>0?` · +${number(result.pointsDelta)} 分`:''),{title:'清单事项已完成'});
   },
   'goal-undo':id=>confirm('撤销完成？',`「${esc(getGoal(id).title)}」将回到清单，扣回 ${getGoal(id).completionPoints} 分。`,'goal-confirm-undo',id,'撤销完成'),
   'goal-confirm-undo':id=>{commit(s=>setGoalCompleted(s,id,false),{afterSave:()=>justCompleted.delete(id)});close();toast('已撤销完成，目标已回到清单')},
@@ -402,7 +403,16 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
    const message=hits.length?`达成 ${hits.length} 个里程碑${missed?`（${missed} 个逾期未发奖）`:''}，`:'';
    reveal(id);
    moveProgress(id,goalProgress(before)/before.targetValue,goalProgress(after)/after.targetValue);
-   toast(message+resultMessage(result));return;
+   const firstHits=hits.filter(m=>!before.milestones.find(old=>old.id===m.id)?.firstReachedAt);
+   const completedNow=before.status!=='completed'&&after.status==='completed';
+   // Corrections and missed milestone rewards keep their ordinary result text.
+   // The receipt only acknowledges new progress; it never rewards a repeated edit.
+   if(!form.dataset.eventId&&(completedNow||firstHits.some(m=>milestonePaid(after,m)))){
+    const headings=[completedNow?'目标已完成':'',hits.length?`达成 ${hits.length} 个里程碑${missed?`（${missed} 个逾期未发奖）`:''}`:''].filter(Boolean);
+    const milestones=hits.length&&hits.length<=3?hits.map(m=>number(milestoneValue(after,m))+' '+after.unit).join('、'):'';
+    toast([milestones,result.pointsDelta>0?'+'+number(result.pointsDelta)+' 分':''].filter(Boolean).join(' · '),{title:headings.join(' · ')});
+   }else toast(message+resultMessage(result));
+   return;
   }
   let result;
   if(form.id==='goal-deadline-form')result=commit(s=>changeGoalDeadline(s,id,data.get('deadline')||null));
