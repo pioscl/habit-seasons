@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {clearStoredData,LOCAL_DATA_KEY,HABIT_VIEW_KEY,FOLD_KEY} from '../src/local-data.js';
+import {clearStoredData,LOCAL_DATA_KEY,HABIT_VIEW_KEY,FOLD_KEY,CHECKLIST_SORT_KEY} from '../src/local-data.js';
 import {populatedState} from './fixtures.js';
 
 function fixture(raw=JSON.stringify(populatedState())){
- const entries=new Map([[LOCAL_DATA_KEY,raw],[HABIT_VIEW_KEY,'detail'],[FOLD_KEY,'{}'],['other-app','keep me']]);
+ const entries=new Map([[LOCAL_DATA_KEY,raw],[HABIT_VIEW_KEY,'detail'],[FOLD_KEY,'{}'],[CHECKLIST_SORT_KEY,'icon'],['other-app','keep me']]);
  const storage={getItem:key=>entries.get(key)??null,setItem:(key,value)=>entries.set(key,String(value)),removeItem:key=>entries.delete(key)};
  return {entries,storage,raw};
 }
@@ -50,6 +50,7 @@ test('a main-record deletion failure preserves data and restores its preference'
  assert.equal(storage.getItem(LOCAL_DATA_KEY),raw);
  assert.equal(storage.getItem(HABIT_VIEW_KEY),'detail');
  assert.equal(storage.getItem(FOLD_KEY),'{}');
+ assert.equal(storage.getItem(CHECKLIST_SORT_KEY),'icon');
  assert.equal(storage.getItem('other-app'),'keep me');
 });
 

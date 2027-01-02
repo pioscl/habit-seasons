@@ -1,4 +1,6 @@
 import {moveProgress} from './motion.js';
+import {GOAL_ICON_GROUPS} from './habit-icons.js';
+import {CHECKLIST_SORT_KEY} from './local-data.js';
 import {filters,revealRow} from './list-controls.js';
 import {dateField} from './date-picker.js';
 import {today,daysBetween} from './model.js';
@@ -8,8 +10,13 @@ const labels={active:'进行中',paused:'已暂停',abandoned:'已放弃',comple
 const number=value=>new Intl.NumberFormat('zh-CN',{maximumFractionDigits:6}).format(value);
 const timestamp=value=>new Date(value).toLocaleString('zh-CN',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
 const date=value=>value?value.replaceAll('-','.'): '未设置';
+const iconOrder=new Map(GOAL_ICON_GROUPS.flatMap(group=>group.icons).map((key,i)=>[key,i]));
+const iconRank=goal=>iconOrder.get(goal.icon||'target')??iconOrder.size;
+function readChecklistSort(){
+ try{return localStorage.getItem(CHECKLIST_SORT_KEY)==='icon'?'icon':'created'}catch{return 'created'}
+}
 export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPicker,choiceField,head,render,navigate,confirm,folds}){
- let tab='current',historyFilter='all',fieldSequence=0;
+ let tab='current',historyFilter='all',fieldSequence=0,checklistSort=readChecklistSort();
  const justCompleted=new Set();
  const resetRows=()=>justCompleted.clear();
  const getGoal=id=>{const goal=getState().goals.find(g=>g.id===id);if(!goal)throw new Error('目标不存在。');return goal};
@@ -94,10 +101,14 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
    return {key:tab+historyFilter,header:header+filters('goal-filter','目标状态',historyChoices,historyFilter),content};
   }
   const once=list.filter(g=>g.mode==='once'&&g.status!=='paused');
+  once.sort((a,b)=>(checklistSort==='icon'?iconRank(a)-iconRank(b):0)||Date.parse(b.createdAt)-Date.parse(a.createdAt));
+  const grouped=checklistSort==='icon';
+  const sortLabel=grouped?'按图标':'按创建时间',nextSort=grouped?'按创建时间':'按图标';
+  const sortButton=`<button class="checklist-sort" data-action="goal-sort-checklist" data-mode="${checklistSort}" aria-label="清单排序：${sortLabel}，切换为${nextSort}" title="切换为${nextSort}">${icon('sort')}${sortLabel}</button>`;
   const progress=list.filter(g=>g.mode!=='once'&&g.status==='active');
   const paused=list.filter(g=>g.status==='paused');
   const checklist=once.length?folds.pinnedSection('checklist','清单',once.filter(g=>g.status==='active').length,rows(once),
-   {expanded:!progress.length}):{header:'',content:''};
+   {expanded:!progress.length,accessory:sortButton}):{header:'',content:''};
   const later=paused.length?folds.section('paused','已暂停',paused.length,rows(paused)):'';
   const content=checklist.content+rows(progress)+later||`<div class="empty">${icon('goals')}<h3>暂无当前目标</h3><p>设定累计进度，或添加一次就能完成的清单事项。</p>${create('btn')}</div>`;
   return {key:tab,header:header+checklist.header,content};
@@ -370,6 +381,14 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
   },
   'goal-undo':id=>confirm('撤销完成？',`「${esc(getGoal(id).title)}」将回到清单，扣回 ${getGoal(id).completionPoints} 分。`,'goal-confirm-undo',id,'撤销完成'),
   'goal-confirm-undo':id=>{commit(s=>setGoalCompleted(s,id,false),{afterSave:()=>justCompleted.delete(id)});close();toast('已撤销完成，目标已回到清单')},
+  'goal-sort-checklist':()=>{
+   checklistSort=checklistSort==='icon'?'created':'icon';
+   try{localStorage.setItem(CHECKLIST_SORT_KEY,checklistSort)}catch{}
+   // Explicit reordering reveals the new order, but never changes the fold preference.
+   const expanded=document.getElementById('toggle-checklist')?.getAttribute('aria-expanded')==='true';
+   render({resetScroll:expanded});
+   document.querySelector('[data-action="goal-sort-checklist"]')?.focus({preventScroll:true});
+  },
   'goal-tab':value=>{if(tab!==value&&tabs.some(([id])=>id===value)){resetRows();tab=value;render()}},
   'goal-filter':value=>{if(historyChoices.some(([id])=>id===value)){historyFilter=value;render()}},
   'goal-icon':iconForm,'goal-new':createForm,'goal-detail':detail,'goal-progress':key=>progressForm(key),'goal-edit-progress':key=>progressForm(key,true),'goal-deadline':deadlineForm,'goal-edit-milestone':milestoneForm,
@@ -429,5 +448,5 @@ export function createGoalUI({getState,commit,modal,close,toast,esc,icon,iconPic
   if(form.id==='goal-milestone-form')result=commit(s=>saveGoalMilestone(s,id,{value:Number(data.get('value')),deadline:data.get('deadline')||null,points:Number(data.get('points'))},form.dataset.milestoneId||null));
   reveal(id);toast(resultMessage(result));
  }
- return {renderPage,actions,submit,resetRows,resetView:()=>{resetRows();tab='current';historyFilter='all';fieldSequence=0}};
+ return {renderPage,actions,submit,resetRows,resetView:()=>{resetRows();tab='current';historyFilter='all';fieldSequence=0;checklistSort=readChecklistSort()}};
 }

@@ -630,6 +630,10 @@ fieldset legend{margin-top:0}
 .section-heading [aria-expanded=true] svg{transform:rotate(90deg)}
 .list-section:not([hidden])+.list-section,.list-section:not([hidden])+.goal-line,.goal-line+.list-section{border-top:1px solid var(--line)}
 .pinned-section-heading{border-bottom:1px solid var(--line)}
+.checklist-sort{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;flex:none;min-height:44px;min-width:44px;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}
+.checklist-sort svg{width:16px;height:16px;stroke-width:1.75}
+.checklist-sort[data-mode=icon]{color:var(--accent);font-weight:550}
+@media(hover:hover){.checklist-sort:hover{color:var(--accent)}}
 .list-filters{display:flex;gap:4px;flex-wrap:wrap}
 .list-filters button{position:relative;isolation:isolate;font-size:13px;padding:0 12px;color:var(--muted)}
 .list-filters button[aria-pressed=true]{color:var(--accent);font-weight:550}
