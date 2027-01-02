@@ -23,11 +23,11 @@ export function createFolds(){
   control.setAttribute('aria-expanded',String(open));
   foldRows(document.getElementById('rows-'+key),open,manual);
  }
- function sectionParts(key,label,count,{expanded=false}={}){
+ function sectionParts(key,label,count,{expanded=false,accessory=''}={}){
   const stored=preferences()[key];
   const open=overrides.get(key)??(typeof stored==='boolean'?stored:expanded);
   const heading=`<div class="section-heading"><h2><button id="toggle-${key}" data-action="toggle-section" data-id="${key}" aria-expanded="${open}" aria-controls="rows-${key}">
-    ${renderIcon('chevron-right')}${label}<span>${count}</span></button></h2></div>`;
+    ${renderIcon('chevron-right')}${label}<span>${count}</span></button></h2>${accessory}</div>`;
   return {open,heading};
  }
  function section(key,label,count,body,options){

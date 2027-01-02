@@ -17,6 +17,7 @@ export const UI_ICON_PATHS={
  coin:'<g stroke="none"><circle cx="12" cy="12" r="10.35" fill="#f9d781"/><circle cx="12" cy="12" r="8.4" fill="#e9a52d"/><path d="M12 4.7c1.2 4.7 2.6 6.1 7 7.3-4.4 1.2-5.8 2.6-7 7.3-1.2-4.7-2.6-6.1-7-7.3 4.4-1.2 5.8-2.6 7-7.3" fill="#fff8db"/></g>',
  edit:'<path d="m14.9 5.3 3.8 3.8M4.6 15.5 16.7 3.4a2.7 2.7 0 0 1 3.9 3.9L8.5 19.4 3 21z"/>',
  arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',
+ sort:'<path d="M4.5 4v16m-3-3 3 3 3-3M10 5h11m-11 5h8m-8 5h5m-5 5h2"/>',
  'chevron-left':'<path d="m14.5 6-6 6 6 6"/>',
  'chevron-right':'<path d="m9.5 6 6 6-6 6"/>',
  calendar:calendar+'<path d="M3 9h18M7.8 13.3h.1m4-.1h.1m4 0h.1m-8.3 3.5h.1m4 0h.1"/>',
